@@ -1,0 +1,70 @@
+include config.env
+export SF PG_PORT PG_CONTAINER PG_VOLUME PG_IMAGE PG_USER PG_PASSWORD PG_DB
+
+.DEFAULT_GOAL := help
+.PHONY: help prereqs setup duckdb-db parquet postgres smoke up down status clean reset psql duckdb psql-file duck-file
+
+help: ## Show this help
+	@echo "db-lab targets (SF=$(SF), Postgres 127.0.0.1:$(PG_PORT))"
+	@echo
+	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1;34m%-12s\033[0m %s\n", $$1, $$2}'
+	@echo
+	@echo "Override scale:  make setup SF=3      Clean everything:  make clean"
+	@echo "Force rebuild:   FORCE=1 make setup"
+
+prereqs: ## Install missing tools (podman, duckdb) via pacman
+	./scripts/00_prereqs.sh --install
+
+setup: ## Generate TPC-H, Parquet variants, load Postgres, smoke test
+	./scripts/00_prereqs.sh
+	./scripts/01_gen_duckdb.sh
+	./scripts/02_gen_parquet.sh
+	./scripts/03_load_postgres.sh
+	./scripts/04_smoke.sh
+
+duckdb-db: ## Regenerate only the DuckDB TPC-H database
+	./scripts/01_gen_duckdb.sh
+
+parquet: ## Regenerate only the Parquet variants
+	./scripts/02_gen_parquet.sh
+
+postgres: ## Load (or ensure loaded) Postgres
+	./scripts/03_load_postgres.sh
+
+smoke: ## Verify row counts + variants
+	./scripts/04_smoke.sh
+
+up: ## Start the Postgres container if stopped
+	@podman container exists "$(PG_CONTAINER)" 2>/dev/null || (echo "container missing: run 'make setup'"; exit 1)
+	@podman start "$(PG_CONTAINER)" >/dev/null
+	@echo "Postgres up on 127.0.0.1:$(PG_PORT) (container: $(PG_CONTAINER))"
+
+down: ## Stop the Postgres container (keeps data)
+	@podman stop "$(PG_CONTAINER)" >/dev/null 2>&1 && echo "stopped $(PG_CONTAINER)" || echo "$(PG_CONTAINER) already stopped"
+
+status: ## Show container state and generated files
+	@echo "SF=$(SF)"
+	@podman ps -a --filter name="^$(PG_CONTAINER)$$" --format 'container: {{.Names}}  {{.Status}}  {{.Ports}}' 2>/dev/null || true
+	@du -sh data/duckdb data/parquet data/csv 2>/dev/null || true
+	@ls data/parquet/sf$(SF) 2>/dev/null || true
+
+psql: ## Open psql inside the Postgres container
+	@podman start "$(PG_CONTAINER)" >/dev/null 2>&1 || true
+	@podman exec -it "$(PG_CONTAINER)" psql -U "$(PG_USER)" -d "$(PG_DB)"
+
+duckdb: ## Open DuckDB CLI on the TPC-H database
+	@duckdb "data/duckdb/tpch_sf$(SF).duckdb"
+
+psql-file: ## Run a SQL file in Postgres: make psql-file FILE=sql/rowstore/x.sql
+	@test -n "$(FILE)" || (echo "usage: make psql-file FILE=path.sql"; exit 1)
+	@podman start "$(PG_CONTAINER)" >/dev/null 2>&1 || true
+	@podman exec -i "$(PG_CONTAINER)" psql -U "$(PG_USER)" -d "$(PG_DB)" -v ON_ERROR_STOP=1 -f - < "$(FILE)"
+
+duck-file: ## Run a SQL file in DuckDB: make duck-file FILE=sql/colstore/x.sql
+	@test -n "$(FILE)" || (echo "usage: make duck-file FILE=path.sql"; exit 1)
+	@duckdb "data/duckdb/tpch_sf$(SF).duckdb" < "$(FILE)"
+
+clean: ## Delete generated data + Postgres container/volume
+	./scripts/reset.sh
+
+reset: clean setup ## Clean, then rebuild from scratch
