@@ -29,5 +29,10 @@ for f in lineitem.parquet lineitem_sorted_shipdate.parquet lineitem_sorted_flag_
   [[ -e "$PARQUET_DIR/$f" ]] && printf '    ok   %s\n' "$f" || { printf '    MISSING %s\n' "$f"; fail=1; }
 done
 
+log "DuckDB views:"
+views=$(duckdb -no-agent -readonly -noheader -list "$DUCKDB_FILE" -c \
+  "SELECT string_agg(view_name, ',') FROM (SELECT view_name FROM duckdb_views() WHERE NOT internal AND view_name IN ('lineitem_parquet','lineitem_sorted','lineitem_flag_sorted','lineitem_hive','lineitem_parquet_meta','lineitem_sorted_meta','lineitem_flag_sorted_meta','lineitem_hive_files') ORDER BY view_name);")
+if [[ -n "$views" ]]; then printf '    ok   %s\n' "$views"; else printf '    MISSING lab views (run: make parquet)\n'; fail=1; fi
+
 (( fail == 0 )) || die "Smoke test failed"
 log "Smoke test passed. Try: make psql   |   make duckdb"

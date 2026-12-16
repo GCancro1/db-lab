@@ -4,7 +4,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_cmd duckdb
 
-mkdir -p "$DUCKDB_DIR"
+mkdir -p "$DUCKDB_DIR" "$DATA_DIR/tmp"
 if [[ -f "$DUCKDB_FILE" && "$FORCE" != "1" ]]; then
   log "DuckDB database already exists: $DUCKDB_FILE (FORCE=1 to rebuild)"
   exit 0

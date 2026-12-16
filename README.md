@@ -90,8 +90,8 @@ notebook/RESULTS.md     # predictions + measurements
 PGPASSWORD=dblab psql -h 127.0.0.1 -p 55432 -U dblab -d dblab
 
 # Run a query file non-interactively
-make psql-file FILE=sql/rowstore/m3_index.sql
-make duck-file FILE=sql/colstore/m5_pruning.sql
+make psql-file FILE=sql/rowstore/m3_e2_range_crossover.sql
+make duck-file FILE=sql/colstore/m5_e3_zone_maps.sql
 
 # Inspect container logs / remove everything
 podman logs dblab-postgres
