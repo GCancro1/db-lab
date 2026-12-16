@@ -1,0 +1,4 @@
+[sqlfluff]
+dialect = duckdb
+# Learning lab: keep parse/syntax errors only, skip style rules.
+exclude_rules = all

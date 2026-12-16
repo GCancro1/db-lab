@@ -2,7 +2,7 @@ include config.env
 export SF PG_PORT PG_CONTAINER PG_VOLUME PG_IMAGE PG_USER PG_PASSWORD PG_DB
 
 .DEFAULT_GOAL := help
-.PHONY: help prereqs setup duckdb-db parquet postgres smoke up down status clean reset psql duckdb psql-file duck-file
+.PHONY: help prereqs tools setup duckdb-db parquet postgres smoke up down status clean reset psql duckdb psql-file duck-file
 
 help: ## Show this help
 	@echo "db-lab targets (SF=$(SF), Postgres 127.0.0.1:$(PG_PORT))"
@@ -14,6 +14,9 @@ help: ## Show this help
 
 prereqs: ## Install missing tools (podman, duckdb) via pacman
 	./scripts/00_prereqs.sh --install
+
+tools: ## Install/setup SQL CLI dev tools + configs (not nvim)
+	./scripts/dev_tools_install.sh
 
 setup: ## Generate TPC-H, Parquet variants, load Postgres, smoke test
 	./scripts/00_prereqs.sh
