@@ -16,7 +16,7 @@ rm -rf "${PARQUET_DIR:?}"/*
 ROW_GROUP_SIZE=122880   # DuckDB default (~122k rows) made explicit
 
 log "Writing Parquet variants to $PARQUET_DIR ..."
-duckdb "$DUCKDB_FILE" <<SQL
+duckdb -no-agent "$DUCKDB_FILE" <<SQL
 -- 1. Unsorted single file: baseline columnar scan.
 COPY (SELECT * FROM lineitem)
   TO '${PARQUET_DIR}/lineitem.parquet' (FORMAT parquet, ROW_GROUP_SIZE ${ROW_GROUP_SIZE});
@@ -34,7 +34,7 @@ SQL
 #    Queried as a directory, e.g. read_parquet('.../lineitem_hive/*/*/*.parquet', hive_partitioning=true)
 #    or by globbing specific partition dirs.
 mkdir -p "$PARQUET_DIR/lineitem_hive"
-duckdb "$DUCKDB_FILE" <<SQL
+duckdb -no-agent "$DUCKDB_FILE" <<SQL
 COPY (
   SELECT
     l_orderkey, l_partkey, l_suppkey, l_linenumber,
@@ -51,6 +51,6 @@ TO '${PARQUET_DIR}/lineitem_hive'
 SQL
 
 date +%s > "$PARQUET_DIR/.done"
-duckdb -readonly "$DUCKDB_FILE" -c "SELECT 'lineitem.parquet' AS variant, count(*) AS rows FROM read_parquet('${PARQUET_DIR}/lineitem.parquet');" >/dev/null
+duckdb -no-agent -readonly "$DUCKDB_FILE" -c "SELECT 'lineitem.parquet' AS variant, count(*) AS rows FROM read_parquet('${PARQUET_DIR}/lineitem.parquet');" >/dev/null
 log "Parquet variants ready:"
 ls -lh "$PARQUET_DIR" | sed 's/^/    /'

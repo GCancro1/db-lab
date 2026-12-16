@@ -17,7 +17,7 @@ log "Row counts (DuckDB vs Postgres):"
 tables=(region nation supplier customer part partsupp orders lineitem)
 fail=0
 for t in "${tables[@]}"; do
-  d=$(duckdb -readonly -noheader -list "$DUCKDB_FILE" -c "SELECT count(*) FROM $t;")
+  d=$(duckdb -no-agent -readonly -noheader -list "$DUCKDB_FILE" -c "SELECT count(*) FROM $t;")
   p=$(podman exec "$PG_CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -tAc "SELECT count(*) FROM $t;")
   status="ok"
   if [[ "$d" != "$p" || "$d" == "0" ]]; then status="MISMATCH"; fail=1; fi

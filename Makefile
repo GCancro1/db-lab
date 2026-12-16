@@ -53,7 +53,7 @@ psql: ## Open psql inside the Postgres container
 	@podman exec -it "$(PG_CONTAINER)" psql -U "$(PG_USER)" -d "$(PG_DB)"
 
 duckdb: ## Open DuckDB CLI on the TPC-H database
-	@duckdb "data/duckdb/tpch_sf$(SF).duckdb"
+	@duckdb -no-agent "data/duckdb/tpch_sf$(SF).duckdb"
 
 psql-file: ## Run a SQL file in Postgres: make psql-file FILE=sql/rowstore/x.sql
 	@test -n "$(FILE)" || (echo "usage: make psql-file FILE=path.sql"; exit 1)
@@ -62,7 +62,7 @@ psql-file: ## Run a SQL file in Postgres: make psql-file FILE=sql/rowstore/x.sql
 
 duck-file: ## Run a SQL file in DuckDB: make duck-file FILE=sql/colstore/x.sql
 	@test -n "$(FILE)" || (echo "usage: make duck-file FILE=path.sql"; exit 1)
-	@duckdb "data/duckdb/tpch_sf$(SF).duckdb" < "$(FILE)"
+	@duckdb -no-agent "data/duckdb/tpch_sf$(SF).duckdb" < "$(FILE)"
 
 clean: ## Delete generated data + Postgres container/volume
 	./scripts/reset.sh

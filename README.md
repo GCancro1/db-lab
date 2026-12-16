@@ -28,7 +28,7 @@ make status
 make up / make down
 ```
 
-First `make setup` needs network (pulls `postgres:18-alpine`, downloads the DuckDB `tpch` extension). Typical SF=1 footprint: ~1 GB CSV + ~0.4 GB Parquet + ~0.5 GB DuckDB + ~1.5–2 GB Postgres volume. Takes a couple of minutes.
+First `make setup` needs network (pulls `postgres:18-alpine`, downloads the DuckDB `tpch` extension). Measured SF=1 footprint: 1.1 GB CSV + 0.8 GB Parquet + 0.3 GB DuckDB + 2.5 GB Postgres volume (~4.7 GB total). Takes a couple of minutes.
 
 ## What gets generated
 

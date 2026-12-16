@@ -14,7 +14,7 @@ tmp="${DUCKDB_FILE}.tmp"
 rm -f "$tmp" "$tmp.wal"
 
 log "Generating TPC-H SF=$SF in DuckDB (downloads the tpch extension on first run)..."
-duckdb "$tmp" <<SQL
+duckdb -no-agent "$tmp" <<SQL
 INSTALL tpch;
 LOAD tpch;
 CALL dbgen(sf=${SF});

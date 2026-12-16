@@ -51,7 +51,7 @@ if [[ ! -f "$CSV_DIR/lineitem.csv" || "$FORCE" == "1" ]]; then
   mkdir -p "$CSV_DIR"
   rm -f "${CSV_DIR:?}"/*.csv
   for t in region nation supplier customer part partsupp orders lineitem; do
-    duckdb "$DUCKDB_FILE" -c "COPY (SELECT * FROM $t) TO '${CSV_DIR}/${t}.csv' (FORMAT csv, HEADER true);" >/dev/null
+    duckdb -no-agent "$DUCKDB_FILE" -c "COPY (SELECT * FROM $t) TO '${CSV_DIR}/${t}.csv' (FORMAT csv, HEADER true);" >/dev/null
   done
 fi
 
