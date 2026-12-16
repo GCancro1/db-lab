@@ -262,6 +262,48 @@ For this lab:
 - Restarting the container alone clears `shared_buffers` but **not** the host
   OS page cache.
 
+### Visualizing plans (when trees get big)
+
+Raw terminal plans are the **source of truth** — keep reading them for exact
+evidence (`loops`, `Buffers`, `I/O Timings`, `Filter`/`Index Cond`, spill).
+Use a graph visualizer for orientation on complex trees (wide joins, 84
+partition children): widest/deepest node, highest self-time node, estimate vs
+actual divergence, repeated branches.
+
+**Postgres — PEV2 / depesz**
+- Generate JSON: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT ...;`
+- Paste into https://explain.dalibo.com/ (interactive tree, per-node details,
+  expensive-node highlighting) or use the **single-file local PEV2 HTML**
+  release for sensitive plans (no upload).
+- https://explain.depesz.com/ accepts plain text plans and computes
+  self/exclusive time.
+
+**DuckDB — DuckDB Explain Visualizer** (PEV2 fork for DuckDB)
+- Get JSON profiling output:
+  ```sql
+  PRAGMA enable_profiling = 'json';
+  PRAGMA profiling_output = '/tmp/plan.json';
+  SELECT ...;
+  ```
+  or `EXPLAIN (ANALYZE, FORMAT JSON) SELECT ...;`
+- Paste into https://db.cs.uni-tuebingen.de/explain (or download the local
+  version).
+- `harlequin` (installed) is useful for TUI browsing/results, not plan graphs.
+
+**Neovim**
+- No mature Postgres/DuckDB plan-graph plugin in the current config:
+  `dadbod` runs queries (`:DBUI`), `sqls` completes, `markview` renders docs,
+  none draw plans.
+- Practical workflow: keep raw text plans in Neovim; for JSON plans save to a
+  `.json` buffer and fold nodes with Treesitter JSON + `:set foldmethod=expr`
+  (or pipe through `jq`).
+- Optional browser helper: `pev2-cli` (`npm install -g pev2-cli`), not
+  installed by default.
+
+**Lab caveat:** generating `FORMAT JSON` with `ANALYZE` executes the query and
+may warm caches. Use visualizers to understand **plan shape/relative node
+cost**; record raw plan metrics from `make cold-run` for timing comparisons.
+
 ---
 
 ## 5. Suggested schedule
