@@ -14,6 +14,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m1_e3_count.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === count(*)
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*) FROM lineitem;

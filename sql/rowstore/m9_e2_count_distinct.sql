@@ -19,6 +19,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m9_e2_count_distinct.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) COUNT(DISTINCT l_partkey): 200k distinct values
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(DISTINCT l_partkey) FROM lineitem;

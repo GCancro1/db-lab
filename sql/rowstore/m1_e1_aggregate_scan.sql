@@ -15,6 +15,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m1_e1_aggregate_scan.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT SUM(l_extendedprice * (1 - l_discount)) AS revenue
 FROM lineitem

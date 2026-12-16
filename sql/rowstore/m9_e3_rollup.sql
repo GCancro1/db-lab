@@ -19,6 +19,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m9_e3_rollup.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 DROP TABLE IF EXISTS monthly_sales;
 CREATE TEMP TABLE monthly_sales AS
 SELECT date_trunc('month', l_shipdate)::date AS month,

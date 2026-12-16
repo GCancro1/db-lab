@@ -17,6 +17,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m3_e1_selectivity.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) orders PK lookup (indexed)
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM orders WHERE o_orderkey = 123456;

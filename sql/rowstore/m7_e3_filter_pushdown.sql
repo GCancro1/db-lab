@@ -21,6 +21,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m7_e3_filter_pushdown.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Join then filter (outer WHERE)
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*)

@@ -21,6 +21,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m7_e4_grain_fanout.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === Baseline: true lineitem row count and revenue
 SELECT count(*) AS line_rows,
        round(SUM(l_extendedprice * (1 - l_discount)), 2) AS true_revenue

@@ -7,8 +7,12 @@
 --            - What scan node do you expect for each?
 -- Metric   : EXPLAIN (ANALYZE, BUFFERS):
 --              node type, estimated vs actual rows, loops,
---              Buffers: shared hit / read, Rows Removed by Filter,
---              Planning Time / Execution Time
+--              Buffers: shared hit / read, I/O Timings (read syscalls),
+--              Rows Removed by Filter, Planning Time / Execution Time
+-- Runtime  : Execution Time = operator CPU + buffer access + I/O syscalls
+--            (I/O Timings) + JIT + parallel coordination. Planning Time is
+--            separate. Buffers hit/read = shared_buffers residency only;
+--            `read` is NOT a physical-disk count (OS page cache may serve it).
 -- Observe  : 1) count all of lineitem  -> big sequential scan
 --            2) point lookup on orders -> PK index scan, a handful of pages
 --            3) table vs index sizes (why an index-only scan can be cheap)
@@ -19,6 +23,7 @@
 -- ================================================================
 
 \timing on
+SET track_io_timing = on;
 
 \echo === 1) Full-table aggregate
 EXPLAIN (ANALYZE, BUFFERS)

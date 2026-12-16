@@ -20,6 +20,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m7_e2_join_key_index.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 DROP INDEX IF EXISTS idx_orders_custkey;
 
 \echo === 1) Without index on orders.o_custkey: full scan of orders

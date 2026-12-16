@@ -23,6 +23,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m7_e5_bad_estimate.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Function on date column: bad estimate, watch estimated rows
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue

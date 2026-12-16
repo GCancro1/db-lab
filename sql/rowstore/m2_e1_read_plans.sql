@@ -16,6 +16,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m2_e1_read_plans.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Point lookup on the PK: Index Scan
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM orders WHERE o_orderkey = 123456;

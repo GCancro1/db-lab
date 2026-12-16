@@ -22,6 +22,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m9_e4_agg_before_join.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Join first, then aggregate to brand (25 groups)
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT p.p_brand, sum(l.l_extendedprice * (1 - l.l_discount)) AS revenue

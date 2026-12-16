@@ -18,6 +18,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m3_e4_index_only.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 DROP INDEX IF EXISTS idx_lineitem_shipdate;
 DROP INDEX IF EXISTS idx_lineitem_shipdate_cover;
 DROP INDEX IF EXISTS idx_lineitem_shipdate_include;

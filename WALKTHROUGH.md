@@ -42,6 +42,13 @@ make duckdb
 
 make psql-file FILE=sql/rowstore/m3_e2_range_crossover.sql
 make duck-file  FILE=sql/colstore/m5_e3_zone_maps.sql
+
+# Run + save output under logs/ (engine auto-detected from the path)
+make run FILE=sql/rowstore/m3_e2_range_crossover.sql
+make logs
+
+# True cold run: drop OS page cache (sudo) + restart Postgres, then run+log
+make cold-run FILE=sql/rowstore/m3_e2_range_crossover.sql
 ```
 
 Postgres files print `EXPLAIN (ANALYZE, BUFFERS)` plans. DuckDB files print
@@ -208,6 +215,53 @@ ORDER BY CAST(row_group_id AS INT) LIMIT 5;
 SELECT * FROM lineitem_hive_files LIMIT 5;
 ```
 
+### Where runtime goes: Postgres vs OS
+
+`Buffers: read` is **not** a physical-disk count. Separate the layers:
+
+| Layer | Field | Meaning |
+|---|---|---|
+| Planner estimate | `cost=...` | arbitrary units, not milliseconds |
+| Planning | `Planning Time` | parse/plan; reported separately from execution |
+| Wall execution | `Execution Time` | everything during execution |
+| PG buffer cache | `Buffers: shared hit` | page found in `shared_buffers` |
+| PG buffer miss | `Buffers: shared read` | not in `shared_buffers`; PG called OS `read()` — OS page cache may serve it |
+| OS read syscalls | `I/O Timings: shared read=...` (`SET track_io_timing=on`) | time inside `read()` calls; includes page-cache copy and any disk wait |
+| Actual storage I/O | `/proc/<backend-pid>/io` `read_bytes`; `iostat -x`; `pidstat -d` | bytes that reached storage (`rchar` includes page-cache reads) |
+| CPU / operators | `Execution Time` minus I/O/JIT; node `actual time × loops` | tuple processing, aggregate, buffer lookup/pin, parallel coordination |
+| JIT | `JIT: ... Total` | compilation (printed separately; included in Execution Time) |
+| Parallelism | `Workers Launched`, `loops` | wall-clock vs summed CPU work across workers |
+
+Accounting:
+
+```text
+Execution Time ≈ JIT + parallel coordination + CPU operators
+                 + buffer access + I/O syscall time
+Planning Time  = reported separately (not in Execution Time)
+```
+
+At production scale the table is much larger than `shared_buffers` (and often
+larger than RAM page cache), so `read` mostly means real storage I/O. Optimize
+the query side by touching fewer pages/rows — index, partition pruning, join
+order, projection — not by hoping the cache is warm.
+
+For this lab:
+
+- Every Postgres file starts with `\timing on` + `SET track_io_timing = on;`,
+  and `make psql-file`/`make psql` also inject `track_io_timing=on` via
+  `PGOPTIONS`, so `I/O Timings` always prints.
+- DuckDB has no `track_io_timing`: use `Total Time`, `Data Read/Written`,
+  `Row Groups Scanned`, `Total Files Read` and per-operator time. `Data Read`
+  is logical bytes read through the filesystem (may be OS-cached), not a
+  guaranteed physical-disk count.
+- Compare plan shape, rows, loops, total buffers, `I/O Timings`, and `Data Read`.
+- A same-plan speedup with the **same total buffers** where only `hit/read`
+  moves is OS caching, not a query improvement. Use it only as the cache lesson.
+- `make cold-run FILE=...` drops OS page caches (asks for sudo; affects the
+  whole machine) and restarts Postgres before `make run`, for cold timings.
+- Restarting the container alone clears `shared_buffers` but **not** the host
+  OS page cache.
+
 ---
 
 ## 5. Suggested schedule
@@ -267,12 +321,16 @@ make duck-file  FILE=sql/colstore/m0_orientation.sql
   Parquet metadata with almost no data read.
 - The row-store unit is the 8 KB page; the column-store unit is the column
   chunk / row group.
+- With `track_io_timing=on`, `EXPLAIN` adds `I/O Timings: shared read=...`:
+  warm ~115k `read`s can take ~2.5 ms (OS page cache); cold they cost far more.
+  The rest of `Execution Time` is CPU/buffer/parallel/JIT work.
 
 **Exit check**
 
 - [ ] Can explain why “cost” ≠ “time”.
 - [ ] Can point to the field where each engine reports actual work.
 - [ ] Can say what `Buffers` and `Data Read` measure.
+- [ ] Can separate PG `shared_buffers` hit/read from OS page cache vs storage.
 
 ---
 

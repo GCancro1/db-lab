@@ -21,6 +21,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m1_e2_projection.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) All columns
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM lineitem;

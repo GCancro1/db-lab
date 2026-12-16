@@ -21,6 +21,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m7_e1_join_plans.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Selective lookup -> Nested Loop + Index Scans
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT o.o_orderkey, o.o_orderdate, o.o_totalprice, c.c_name

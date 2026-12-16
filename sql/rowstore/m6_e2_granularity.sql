@@ -21,6 +21,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m6_e2_granularity.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 DROP TABLE IF EXISTS orders_part_month CASCADE;
 DROP TABLE IF EXISTS orders_part_year CASCADE;
 

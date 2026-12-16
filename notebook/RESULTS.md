@@ -9,6 +9,7 @@ Metric shorthand:
 
 | Exp | Prediction | Change made | Before metric | After metric | What actually happened / takeaway |
 |---|---|---|---|---|---|
+| M0 | Q1 `count(*)` lineitem: full scan, Parallel Seq Scan, ~150k buffers | none — re-ran same query warm (cache test) | cold: 117,064 buffers (116,420 read / 644 hit), 599 ms | warm: 117,064 buffers (116,136 read / 928 hit), 167 ms | Same pages touched; only hit/read split moved. OS page cache served the `read`s, ~3.6× faster. Buffers = page touches, not I/O cost. |
 | E1.1 |  |  |  |  |  |
 | E1.2 |  |  |  |  |  |
 | E1.3 |  |  |  |  |  |
@@ -60,6 +61,55 @@ Metric shorthand:
 - **M10**: `sql/capstone/README.md`, `mystery_pg_1.sql`, `mystery_pg_2.sql`, `mystery_duck_1.sql`, `mystery_duck_2.sql`; solutions in `sql/capstone/solutions/SOLUTIONS.md`
 
 ## Scratchpad
+
+### M0 — orientation (Postgres)
+
+**Q1 `SELECT count(*) FROM lineitem;` — cold vs warm re-run**
+
+- **Prediction:** full scan, `Parallel Seq Scan`, reads all pages, ~150k buffers.
+  **Actual:** 117,064 total buffers (same order of magnitude), 2 workers / `loops=3`.
+  Tree: `Parallel Seq Scan` → `Partial Aggregate` → `Gather` → `Finalize Aggregate`.
+- **Cold:** `Buffers: shared hit=644 read=116420`, Execution Time 599.495 ms.
+- **Warm (immediately re-run, no change):** `Buffers: shared hit=928 read=116136`,
+  Execution Time 167.065 ms.
+- **Total buffers identical:** `644 + 116420 = 928 + 116136 = 117,064`. Only the
+  hit/read split moved (284 pages became `hit`).
+- **Why ~3.6× faster:** `shared_buffers = 128 MB`, `lineitem` heap = 915 MB
+  (~117k 8 KB pages). The table cannot stay in `shared_buffers`, so the warm
+  run still reports ~116k `read`; those pages are served from the **kernel/OS
+  page cache** (RAM) rather than storage. `read` means "not in shared_buffers",
+  not necessarily "disk".
+- **Q2 point lookup:** `Index Scan using orders_pkey`, 7 buffers, ~0.04 ms
+  (`Index Cond: o_orderkey = 123456`).
+- **Q3 sizes:** lineitem heap 915 MB / index 180 MB; orders 210 MB / 32 MB;
+  customer 28 MB / 3312 kB.
+- **Runtime accounting — query side only (assume cold / production scale; ignore warm-cache luck):**
+
+  ```text
+  Execution Time ≈ JIT compile + parallel coordination + CPU operators
+                   + buffer access/pin + I/O syscall time
+  Planning Time  = separate (not inside Execution Time)
+  ```
+
+  - `Buffers: shared hit` = page already in PG `shared_buffers` (still costs CPU).
+  - `Buffers: shared read` = PG missed `shared_buffers` and called OS `read()`;
+    the OS page cache may have served it. **Not a disk-I/O count.**
+  - `I/O Timings: shared read=...` (`SET track_io_timing=on`) = time spent in
+    those `read()` syscalls. Warm ~115k reads ≈ 2.5 ms; cold ≈ hundreds of ms.
+  - Actual storage I/O: `/proc/<backend-pid>/io` `read_bytes` (storage) vs
+    `rchar` (includes page cache), or `iostat -x` / `pidstat -d`.
+  - CPU/operator work: `Execution Time` minus I/O/JIT; parallel nodes show
+    per-loop `actual time` × `loops` (summed CPU across leader + workers).
+  - Planned/large-table reality: `lineitem` heap = 915 MB ≫ `shared_buffers`
+    = 128 MB, so at scale `read` is mostly real storage I/O. Optimize pages and
+    rows touched (plan shape/buffers/rows), not cache warmth.
+  - Use `make cold-run FILE=...` for true cold timing (drops OS page cache with
+    sudo + restarts Postgres). Repeated same-query warm runs are cache demos,
+    not query improvements.
+- **Lesson:** Buffer count measures **page touches**, not I/O cost. The same
+  scan can touch the same 117,064 pages twice and be ~3.6× faster because the
+  OS page cache served them the second time. For before/after experiments,
+  compare warm-vs-warm (or cold-vs-cold) and record the `hit/read` split.
 
 ### M1 — storage layout
 

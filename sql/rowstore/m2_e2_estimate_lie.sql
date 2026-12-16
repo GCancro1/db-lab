@@ -25,6 +25,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m2_e2_estimate_lie.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Function on column: compare est rows vs actual rows
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*)

@@ -24,6 +24,9 @@ make psql        # psql inside the container
 make duckdb      # DuckDB CLI on data/duckdb/tpch_sf1.duckdb
 make psql-file FILE=sql/rowstore/example.sql
 make duck-file FILE=sql/colstore/example.sql
+make run FILE=sql/rowstore/example.sql   # auto pg/duck + saves log under logs/
+make cold-run FILE=sql/rowstore/example.sql  # sudo drop OS cache + restart PG, then run
+make logs                                 # list saved run logs
 make status
 make up / make down
 ```

@@ -20,6 +20,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m9_e1_hash_aggregate.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 \echo === 1) Low cardinality: 4 groups
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT l_returnflag, l_linestatus, count(*), sum(l_quantity)

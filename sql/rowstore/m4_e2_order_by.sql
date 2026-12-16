@@ -18,6 +18,10 @@
 -- Run      : make psql-file FILE=sql/rowstore/m4_e2_order_by.sql
 -- ================================================================
 
+-- Print per-statement wall time and I/O syscall time in EXPLAIN.
+\timing on
+SET track_io_timing = on;
+
 DROP INDEX IF EXISTS idx_orders_cust_date;
 DROP INDEX IF EXISTS idx_orders_date_cust;
 DROP INDEX IF EXISTS idx_orders_cust;
