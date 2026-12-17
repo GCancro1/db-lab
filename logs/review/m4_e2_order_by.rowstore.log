@@ -1,111 +1,111 @@
 # file:   sql/rowstore/m4_e2_order_by.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:57:19-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:13-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.055 ms
+Time: 0.062 ms
 psql:<stdin>:25: NOTICE:  index "idx_orders_cust_date" does not exist, skipping
 DROP INDEX
-Time: 0.113 ms
+Time: 0.129 ms
 psql:<stdin>:26: NOTICE:  index "idx_orders_date_cust" does not exist, skipping
 DROP INDEX
-Time: 0.040 ms
+Time: 0.045 ms
 psql:<stdin>:27: NOTICE:  index "idx_orders_cust" does not exist, skipping
 DROP INDEX
-Time: 0.030 ms
+Time: 0.043 ms
 psql:<stdin>:28: NOTICE:  index "idx_orders_date" does not exist, skipping
 DROP INDEX
-Time: 0.030 ms
+Time: 0.033 ms
 === 1) Composite (o_custkey, o_orderdate): no Sort node
 CREATE INDEX
-Time: 446.239 ms
+Time: 412.611 ms
 ANALYZE
-Time: 147.353 ms
+Time: 141.610 ms
                                                                     QUERY PLAN                                                                     
 ---------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.43..42.96 rows=10 width=12) (actual time=0.021..0.029 rows=10.00 loops=1)
+ Limit  (cost=0.43..42.96 rows=10 width=12) (actual time=0.021..0.027 rows=10.00 loops=1)
    Buffers: shared hit=10 read=3
-   I/O Timings: shared read=0.009
-   ->  Index Scan Backward using idx_orders_cust_date on orders  (cost=0.43..72.72 rows=17 width=12) (actual time=0.020..0.027 rows=10.00 loops=1)
+   I/O Timings: shared read=0.010
+   ->  Index Scan Backward using idx_orders_cust_date on orders  (cost=0.43..72.72 rows=17 width=12) (actual time=0.020..0.026 rows=10.00 loops=1)
          Index Cond: (o_custkey = 3451)
          Index Searches: 1
          Buffers: shared hit=10 read=3
-         I/O Timings: shared read=0.009
+         I/O Timings: shared read=0.010
  Planning:
    Buffers: shared hit=35 read=4
    I/O Timings: shared read=0.016
- Planning Time: 0.170 ms
- Execution Time: 0.045 ms
+ Planning Time: 0.168 ms
+ Execution Time: 0.042 ms
 (13 rows)
 
-Time: 0.526 ms
+Time: 0.556 ms
 === 2) Reversed composite (o_orderdate, o_custkey): skips many entries
 DROP INDEX
-Time: 3.329 ms
+Time: 3.149 ms
 CREATE INDEX
-Time: 430.615 ms
+Time: 427.356 ms
 ANALYZE
-Time: 145.760 ms
+Time: 142.528 ms
                                                                      QUERY PLAN                                                                      
 -----------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=0.43..3158.41 rows=10 width=12) (actual time=0.088..1.600 rows=10.00 loops=1)
+ Limit  (cost=0.43..3158.40 rows=10 width=12) (actual time=0.092..1.593 rows=10.00 loops=1)
    Buffers: shared hit=850 read=426
-   I/O Timings: shared read=1.096
-   ->  Index Scan Backward using idx_orders_date_cust on orders  (cost=0.43..5368.99 rows=17 width=12) (actual time=0.087..1.597 rows=10.00 loops=1)
+   I/O Timings: shared read=1.078
+   ->  Index Scan Backward using idx_orders_date_cust on orders  (cost=0.43..5368.99 rows=17 width=12) (actual time=0.091..1.591 rows=10.00 loops=1)
          Index Cond: (o_custkey = 3451)
          Index Searches: 421
          Buffers: shared hit=850 read=426
-         I/O Timings: shared read=1.096
+         I/O Timings: shared read=1.078
  Planning:
    Buffers: shared hit=10 read=1
-   I/O Timings: shared read=0.009
- Planning Time: 0.141 ms
- Execution Time: 1.616 ms
+   I/O Timings: shared read=0.004
+ Planning Time: 0.121 ms
+ Execution Time: 1.607 ms
 (13 rows)
 
-Time: 1.939 ms
+Time: 1.882 ms
 DROP INDEX
-Time: 3.065 ms
+Time: 2.905 ms
 === 3) Two single-column indexes: Bitmap + top-N Sort
 CREATE INDEX
-Time: 331.810 ms
+Time: 343.098 ms
 CREATE INDEX
-Time: 341.904 ms
+Time: 336.858 ms
 ANALYZE
-Time: 141.894 ms
+Time: 140.818 ms
                                                                QUERY PLAN                                                                
 -----------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=71.67..71.70 rows=9 width=12) (actual time=0.092..0.093 rows=10.00 loops=1)
+ Limit  (cost=71.67..71.70 rows=9 width=12) (actual time=0.065..0.067 rows=10.00 loops=1)
    Buffers: shared hit=41 read=3
-   I/O Timings: shared read=0.009
-   ->  Sort  (cost=71.67..71.70 rows=9 width=12) (actual time=0.091..0.092 rows=10.00 loops=1)
+   I/O Timings: shared read=0.010
+   ->  Sort  (cost=71.67..71.70 rows=9 width=12) (actual time=0.065..0.065 rows=10.00 loops=1)
          Sort Key: o_orderdate DESC
          Sort Method: top-N heapsort  Memory: 25kB
          Buffers: shared hit=41 read=3
-         I/O Timings: shared read=0.009
-         ->  Bitmap Heap Scan on orders  (cost=4.56..71.53 rows=9 width=12) (actual time=0.031..0.081 rows=22.00 loops=1)
+         I/O Timings: shared read=0.010
+         ->  Bitmap Heap Scan on orders  (cost=4.56..71.53 rows=9 width=12) (actual time=0.032..0.055 rows=22.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Filter: (o_orderdate >= '1995-01-01'::date)
                Rows Removed by Filter: 19
                Heap Blocks: exact=41
                Buffers: shared hit=41 read=3
-               I/O Timings: shared read=0.009
-               ->  Bitmap Index Scan on idx_orders_cust  (cost=0.00..4.56 rows=17 width=0) (actual time=0.018..0.018 rows=41.00 loops=1)
+               I/O Timings: shared read=0.010
+               ->  Bitmap Index Scan on idx_orders_cust  (cost=0.00..4.56 rows=17 width=0) (actual time=0.019..0.019 rows=41.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
-                     I/O Timings: shared read=0.009
+                     I/O Timings: shared read=0.010
  Planning:
    Buffers: shared hit=13 read=2
-   I/O Timings: shared read=0.010
- Planning Time: 0.139 ms
- Execution Time: 0.114 ms
+   I/O Timings: shared read=0.009
+ Planning Time: 0.136 ms
+ Execution Time: 0.090 ms
 (25 rows)
 
-Time: 0.545 ms
+Time: 0.465 ms
 DROP INDEX
-Time: 1.880 ms
+Time: 1.640 ms
 DROP INDEX
-Time: 1.532 ms
+Time: 1.604 ms

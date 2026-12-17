@@ -1,7 +1,7 @@
 # file:   sql/colstore/m5_e1_column_pruning.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:57:22-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:15-05:00
+# commit: 69d4d28
 
 ┌────────────────────────────────────────────────────────────────┐
 │                              step                              │
@@ -38,7 +38,7 @@
 │ === 2) SELECT * : reads every column │
 └──────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time:  0.132s │
+│ Total Time:  0.130s │
 │ Data Read: 205.0 MB │
 ╰─────────────────────╯
 ╭─ Table Scan ─────────────────────────────────────╮
@@ -54,7 +54,7 @@
 │ Filename(s):                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
 │ Row Groups Scanned: 49 / 49                      │
-│ 6,001,215 rows                             1.39s │
+│ 6,001,215 rows                             1.40s │
 ╰──────────────────────────────────────────────────╯
 ┌─────────────────────────────────────────────────────────┐
 │                          step                           │
@@ -63,7 +63,7 @@
 │ === 3) Three narrow columns: same rows, far fewer bytes │
 └─────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0246s │
+│ Total Time: 0.0244s │
 │ Data Read:  50.1 MB │
 ╰─────────────────────╯
 ╭─ Projection ─────────────────────────────────────╮
@@ -88,7 +88,7 @@
 │ === 4) Wide comment column is the expensive one │
 └─────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0496s │
+│ Total Time: 0.0459s │
 │ Data Read:  77.3 MB │
 ╰─────────────────────╯
 ╭─ Table Scan ─────────────────────────────────────╮
@@ -98,5 +98,5 @@
 │ Filename(s):                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
 │ Row Groups Scanned: 49 / 49                      │
-│ 6,001,215 rows                           490.0ms │
+│ 6,001,215 rows                           480.0ms │
 ╰──────────────────────────────────────────────────╯

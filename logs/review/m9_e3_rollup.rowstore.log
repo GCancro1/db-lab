@@ -1,130 +1,131 @@
 # file:   sql/rowstore/m9_e3_rollup.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:58:50-05:00
-# commit: f723d70
+# date:   2026-12-17T13:25:01-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.063 ms
+Time: 0.056 ms
 psql:<stdin>:26: NOTICE:  table "monthly_sales" does not exist, skipping
 DROP TABLE
-Time: 0.096 ms
+Time: 0.121 ms
 SELECT 128
-Time: 987.593 ms
+Time: 947.383 ms
 ANALYZE
-Time: 1.337 ms
+Time: 1.460 ms
 === Rollup table size: ~100 rows
  rollup_rows 
 -------------
          128
 (1 row)
 
-Time: 0.184 ms
+Time: 0.137 ms
 === 1) Base query: compute 1997 monthly totals from 6M rows
                                                                        QUERY PLAN                                                                       
 --------------------------------------------------------------------------------------------------------------------------------------------------------
- Finalize GroupAggregate  (cost=165210.18..167637.52 rows=7503 width=38) (actual time=273.922..278.592 rows=12.00 loops=1)
+ Finalize GroupAggregate  (cost=165180.91..167617.01 rows=7530 width=38) (actual time=270.586..275.311 rows=12.00 loops=1)
    Group Key: ((date_trunc('month'::text, (l_shipdate)::timestamp with time zone))::date), l_returnflag
-   Buffers: shared hit=1939 read=116599
-   I/O Timings: shared read=2.377
-   ->  Gather Merge  (cost=165210.18..167307.39 rows=18007 width=38) (actual time=273.899..278.551 rows=36.00 loops=1)
+   Buffers: shared hit=970 read=117568
+   I/O Timings: shared read=2.610
+   ->  Gather Merge  (cost=165180.91..167285.69 rows=18072 width=38) (actual time=270.569..275.282 rows=36.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=1939 read=116599
-         I/O Timings: shared read=2.377
-         ->  Sort  (cost=164210.15..164228.91 rows=7503 width=38) (actual time=263.201..263.202 rows=12.00 loops=3)
+         Buffers: shared hit=970 read=117568
+         I/O Timings: shared read=2.610
+         ->  Sort  (cost=164180.88..164199.71 rows=7530 width=38) (actual time=259.610..259.612 rows=12.00 loops=3)
                Sort Key: ((date_trunc('month'::text, (l_shipdate)::timestamp with time zone))::date), l_returnflag
                Sort Method: quicksort  Memory: 26kB
-               Buffers: shared hit=1939 read=116599
-               I/O Timings: shared read=2.377
+               Buffers: shared hit=970 read=117568
+               I/O Timings: shared read=2.610
                Worker 0:  Sort Method: quicksort  Memory: 26kB
                Worker 1:  Sort Method: quicksort  Memory: 26kB
-               ->  Partial HashAggregate  (cost=163577.15..163727.21 rows=7503 width=38) (actual time=263.144..263.171 rows=12.00 loops=3)
+               ->  Partial HashAggregate  (cost=163545.41..163696.01 rows=7530 width=38) (actual time=259.551..259.578 rows=12.00 loops=3)
                      Group Key: (date_trunc('month'::text, (l_shipdate)::timestamp with time zone))::date, l_returnflag
                      Batches: 1  Memory Usage: 289kB
-                     Buffers: shared hit=1909 read=116599
-                     I/O Timings: shared read=2.377
+                     Buffers: shared hit=940 read=117568
+                     I/O Timings: shared read=2.610
                      Worker 0:  Batches: 1  Memory Usage: 289kB
                      Worker 1:  Batches: 1  Memory Usage: 289kB
-                     ->  Parallel Seq Scan on lineitem  (cost=0.00..158851.18 rows=378078 width=18) (actual time=6.932..185.523 rows=303798.33 loops=3)
+                     ->  Parallel Seq Scan on lineitem  (cost=0.00..158855.51 rows=375192 width=18) (actual time=6.956..182.849 rows=303798.33 loops=3)
                            Filter: ((l_shipdate >= '1997-01-01'::date) AND (l_shipdate < '1998-01-01'::date))
                            Rows Removed by Filter: 1696607
-                           Buffers: shared hit=1909 read=116599
-                           I/O Timings: shared read=2.377
+                           Buffers: shared hit=940 read=117568
+                           I/O Timings: shared read=2.610
  Planning:
    Buffers: shared hit=3
- Planning Time: 0.067 ms
+ Planning Time: 0.069 ms
  JIT:
    Functions: 36
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 2.129 ms (Deform 0.828 ms), Inlining 0.000 ms, Optimization 0.994 ms, Emission 19.715 ms, Total 22.838 ms
- Execution Time: 279.429 ms
+   Timing: Generation 2.154 ms (Deform 0.829 ms), Inlining 0.000 ms, Optimization 0.997 ms, Emission 19.762 ms, Total 22.912 ms
+ Execution Time: 276.160 ms
 (36 rows)
 
-Time: 279.867 ms
+Time: 276.608 ms
 === 2) Rollup query: same answer from ~100 rows
                                                     QUERY PLAN                                                     
 -------------------------------------------------------------------------------------------------------------------
- Sort  (cost=3.14..3.17 rows=12 width=16) (actual time=0.019..0.020 rows=12.00 loops=1)
+ Sort  (cost=3.14..3.17 rows=12 width=16) (actual time=0.018..0.019 rows=12.00 loops=1)
    Sort Key: month, l_returnflag
    Sort Method: quicksort  Memory: 25kB
    Buffers: local hit=1
-   ->  Seq Scan on monthly_sales  (cost=0.00..2.92 rows=12 width=16) (actual time=0.009..0.011 rows=12.00 loops=1)
+   ->  Seq Scan on monthly_sales  (cost=0.00..2.92 rows=12 width=16) (actual time=0.010..0.011 rows=12.00 loops=1)
          Filter: ((month >= '1997-01-01'::date) AND (month < '1998-01-01'::date))
          Rows Removed by Filter: 116
          Buffers: local hit=1
  Planning:
    Buffers: shared hit=9
- Planning Time: 0.092 ms
- Execution Time: 0.031 ms
+ Planning Time: 0.089 ms
+ Execution Time: 0.028 ms
 (12 rows)
 
-Time: 0.233 ms
+Time: 0.274 ms
 === 3) What the rollup cannot answer: per-customer breakdown
                                                                          QUERY PLAN                                                                         
 ------------------------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=105003.63..105238.20 rows=10 width=36) (actual time=131.753..137.727 rows=10.00 loops=1)
-   Buffers: shared hit=1163 read=26346, temp read=1468 written=4794
-   I/O Timings: shared read=1.027, temp read=1.333 write=9.799
-   ->  GroupAggregate  (cost=105003.63..2123792.60 rows=86066 width=36) (actual time=126.818..132.791 rows=10.00 loops=1)
+ Limit  (cost=105003.63..105231.96 rows=10 width=36) (actual time=131.961..138.603 rows=10.00 loops=1)
+   Buffers: shared hit=346 read=27165, temp read=1468 written=4793
+   I/O Timings: shared read=1.729, temp read=1.309 write=9.420
+   ->  GroupAggregate  (cost=105003.63..2074976.01 rows=86279 width=36) (actual time=127.079..133.719 rows=10.00 loops=1)
          Group Key: o.o_custkey
-         Buffers: shared hit=1163 read=26346, temp read=1468 written=4794
-         I/O Timings: shared read=1.027, temp read=1.333 write=9.799
-         ->  Nested Loop  (cost=105003.63..2113642.92 rows=907386 width=16) (actual time=126.730..132.748 rows=99.00 loops=1)
-               Buffers: shared hit=1163 read=26346, temp read=1468 written=4794
-               I/O Timings: shared read=1.027, temp read=1.333 write=9.799
-               ->  Gather Merge  (cost=105003.20..279702.92 rows=1500000 width=12) (actual time=126.667..132.034 rows=129.00 loops=1)
+         Buffers: shared hit=346 read=27165, temp read=1468 written=4793
+         I/O Timings: shared read=1.729, temp read=1.309 write=9.420
+         ->  Nested Loop  (cost=105003.63..2064892.92 rows=900460 width=16) (actual time=126.980..133.675 rows=99.00 loops=1)
+               Buffers: shared hit=346 read=27165, temp read=1468 written=4793
+               I/O Timings: shared read=1.729, temp read=1.309 write=9.420
+               ->  Gather Merge  (cost=105003.20..279702.92 rows=1500000 width=12) (actual time=126.874..132.304 rows=129.00 loops=1)
                      Workers Planned: 2
                      Workers Launched: 2
-                     Buffers: shared hit=638 read=26340, temp read=1468 written=4794
-                     I/O Timings: shared read=1.000, temp read=1.333 write=9.799
-                     ->  Sort  (cost=104003.18..105565.68 rows=625000 width=12) (actual time=115.569..115.651 rows=1109.67 loops=3)
+                     Buffers: shared hit=74 read=26904, temp read=1468 written=4793
+                     I/O Timings: shared read=0.984, temp read=1.309 write=9.420
+                     ->  Sort  (cost=104003.18..105565.68 rows=625000 width=12) (actual time=114.940..115.021 rows=1108.33 loops=3)
                            Sort Key: o.o_custkey
-                           Sort Method: external merge  Disk: 14168kB
-                           Buffers: shared hit=638 read=26340, temp read=1468 written=4794
-                           I/O Timings: shared read=1.000, temp read=1.333 write=9.799
-                           Worker 0:  Sort Method: external merge  Disk: 12000kB
-                           Worker 1:  Sort Method: external merge  Disk: 12032kB
-                           ->  Parallel Seq Scan on orders o  (cost=0.00..33154.00 rows=625000 width=12) (actual time=1.755..29.038 rows=500000.00 loops=3)
-                                 Buffers: shared hit=564 read=26340
-                                 I/O Timings: shared read=1.000
-               ->  Index Scan using lineitem_pkey on lineitem l  (cost=0.43..1.19 rows=3 width=20) (actual time=0.005..0.005 rows=0.77 loops=129)
+                           Sort Method: external merge  Disk: 14368kB
+                           Buffers: shared hit=74 read=26904, temp read=1468 written=4793
+                           I/O Timings: shared read=0.984, temp read=1.309 write=9.420
+                           Worker 0:  Sort Method: external merge  Disk: 11968kB
+                           Worker 1:  Sort Method: external merge  Disk: 11856kB
+                           ->  Parallel Seq Scan on orders o  (cost=0.00..33154.00 rows=625000 width=12) (actual time=1.757..28.813 rows=500000.00 loops=3)
+                                 Buffers: shared read=26904
+                                 I/O Timings: shared read=0.984
+               ->  Index Scan using lineitem_pkey on lineitem l  (cost=0.43..1.17 rows=2 width=20) (actual time=0.010..0.010 rows=0.77 loops=129)
                      Index Cond: (l_orderkey = o.o_orderkey)
                      Filter: ((l_shipdate >= '1997-01-01'::date) AND (l_shipdate < '1998-01-01'::date))
                      Rows Removed by Filter: 3
                      Index Searches: 129
-                     Buffers: shared hit=525 read=6
-                     I/O Timings: shared read=0.027
+                     Buffers: shared hit=272 read=261
+                     I/O Timings: shared read=0.745
  Planning:
-   Buffers: shared hit=95
- Planning Time: 0.365 ms
+   Buffers: shared hit=81 read=14
+   I/O Timings: shared read=0.042
+ Planning Time: 0.404 ms
  JIT:
    Functions: 17
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 0.649 ms (Deform 0.283 ms), Inlining 0.000 ms, Optimization 0.655 ms, Emission 9.370 ms, Total 10.674 ms
- Execution Time: 139.060 ms
-(40 rows)
+   Timing: Generation 0.654 ms (Deform 0.281 ms), Inlining 0.000 ms, Optimization 0.587 ms, Emission 9.344 ms, Total 10.585 ms
+ Execution Time: 139.978 ms
+(41 rows)
 
-Time: 139.961 ms
+Time: 140.918 ms
 DROP TABLE
-Time: 1.721 ms
+Time: 1.760 ms

@@ -1,49 +1,50 @@
 # file:   sql/rowstore/m1_e2_projection.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:56:55-05:00
-# commit: f723d70
+# date:   2026-12-17T13:23:50-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.054 ms
+Time: 0.056 ms
 === 1) All columns
                                                         QUERY PLAN                                                        
 --------------------------------------------------------------------------------------------------------------------------
- Seq Scan on lineitem  (cost=0.00..177043.15 rows=5997915 width=121) (actual time=0.057..175.507 rows=6001215.00 loops=1)
-   Buffers: shared hit=926 read=116138
-   I/O Timings: shared read=1.805
+ Seq Scan on lineitem  (cost=0.00..178520.15 rows=6001215 width=121) (actual time=0.041..180.287 rows=6001215.00 loops=1)
+   Buffers: shared hit=2756 read=115752
+   I/O Timings: shared read=1.854
  Planning:
-   Buffers: shared hit=104
- Planning Time: 0.308 ms
- Execution Time: 293.104 ms
-(7 rows)
+   Buffers: shared hit=102 read=2
+   I/O Timings: shared read=0.014
+ Planning Time: 0.338 ms
+ Execution Time: 298.297 ms
+(8 rows)
 
-Time: 293.796 ms
+Time: 299.032 ms
 === 2) Three columns
                                                           QUERY PLAN                                                          
 ------------------------------------------------------------------------------------------------------------------------------
- Seq Scan on lineitem  (cost=0.00..177043.15 rows=5997915 width=20) (actual time=2.896..366.347 rows=6001215.00 loops=1)
-   Buffers: shared hit=1020 read=116044
-   I/O Timings: shared read=2.190
- Planning Time: 0.029 ms
+ Seq Scan on lineitem  (cost=0.00..178520.15 rows=6001215 width=20) (actual time=2.804..367.387 rows=6001215.00 loops=1)
+   Buffers: shared hit=2850 read=115658
+   I/O Timings: shared read=2.120
+ Planning Time: 0.030 ms
  JIT:
    Functions: 2
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 0.144 ms (Deform 0.102 ms), Inlining 0.000 ms, Optimization 0.195 ms, Emission 2.620 ms, Total 2.959 ms
- Execution Time: 506.012 ms
+   Timing: Generation 0.141 ms (Deform 0.101 ms), Inlining 0.000 ms, Optimization 0.191 ms, Emission 2.525 ms, Total 2.857 ms
+ Execution Time: 505.575 ms
 (9 rows)
 
-Time: 506.206 ms
+Time: 505.819 ms
 === 3) Average tuple bytes (first 10,000 rows)
  avg_row_bytes 
 ---------------
            148
 (1 row)
 
-Time: 3.299 ms
+Time: 3.456 ms
  avg_3col_bytes 
 ----------------
              45
 (1 row)
 
-Time: 1.902 ms
+Time: 2.766 ms

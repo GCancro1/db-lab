@@ -1,41 +1,41 @@
 # file:   sql/rowstore/m6_e2_granularity.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:57:29-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:22-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.057 ms
+Time: 0.055 ms
 psql:<stdin>:28: NOTICE:  table "orders_part_month" does not exist, skipping
 DROP TABLE
-Time: 0.124 ms
+Time: 0.126 ms
 psql:<stdin>:29: NOTICE:  table "orders_part_year" does not exist, skipping
 DROP TABLE
-Time: 0.039 ms
+Time: 0.036 ms
 CREATE TABLE
-Time: 1.867 ms
+Time: 2.435 ms
 DO
-Time: 38.903 ms
+Time: 40.655 ms
 INSERT 0 1500000
-Time: 1563.464 ms (00:01.563)
+Time: 1620.675 ms (00:01.621)
 ANALYZE
-Time: 4445.530 ms (00:04.446)
+Time: 4367.542 ms (00:04.368)
 CREATE TABLE
-Time: 1.555 ms
+Time: 1.288 ms
 DO
-Time: 3.803 ms
+Time: 3.577 ms
 INSERT 0 1500000
-Time: 1429.508 ms (00:01.430)
+Time: 1386.421 ms (00:01.386)
 ANALYZE
-Time: 906.635 ms
+Time: 880.448 ms
 CREATE INDEX
-Time: 491.350 ms
+Time: 544.173 ms
 CREATE INDEX
-Time: 355.426 ms
+Time: 386.020 ms
 ANALYZE
-Time: 4327.654 ms (00:04.328)
+Time: 4131.870 ms (00:04.132)
 ANALYZE
-Time: 882.536 ms
+Time: 856.684 ms
 === Partition counts
  layout  | partitions 
 ---------+------------
@@ -43,112 +43,112 @@ Time: 882.536 ms
  yearly  |          7
 (2 rows)
 
-Time: 1.122 ms
+Time: 1.095 ms
 === 1) Monthly: March 1995 (prunes to one ~19k-row partition)
                                                    QUERY PLAN                                                   
 ----------------------------------------------------------------------------------------------------------------
- Aggregate (actual time=2.025..2.025 rows=1.00 loops=1)
+ Aggregate (actual time=2.156..2.157 rows=1.00 loops=1)
    Buffers: shared read=346
-   I/O Timings: shared read=0.132
-   ->  Seq Scan on orders_part_month_1995_03 orders_part_month (actual time=0.044..1.465 rows=19313.00 loops=1)
+   I/O Timings: shared read=0.225
+   ->  Seq Scan on orders_part_month_1995_03 orders_part_month (actual time=0.068..1.627 rows=19313.00 loops=1)
          Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
          Buffers: shared read=346
-         I/O Timings: shared read=0.132
+         I/O Timings: shared read=0.225
  Planning:
-   Buffers: shared hit=150 read=5
-   I/O Timings: shared read=0.018
- Planning Time: 0.650 ms
- Execution Time: 2.034 ms
+   Buffers: shared hit=42 read=9
+   I/O Timings: shared read=0.024
+ Planning Time: 0.391 ms
+ Execution Time: 2.166 ms
 (12 rows)
 
-Time: 2.901 ms
+Time: 2.766 ms
 === 2) Yearly: March 1995 (prunes to one ~214k-row partition)
                                                           QUERY PLAN                                                           
 -------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate (actual time=8.965..10.516 rows=1.00 loops=1)
+ Finalize Aggregate (actual time=6.387..8.077 rows=1.00 loops=1)
    Buffers: shared hit=4087
-   ->  Gather (actual time=8.876..10.511 rows=3.00 loops=1)
+   ->  Gather (actual time=6.339..8.074 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
          Buffers: shared hit=4087
-         ->  Partial Aggregate (actual time=4.425..4.426 rows=1.00 loops=3)
+         ->  Partial Aggregate (actual time=4.365..4.365 rows=1.00 loops=3)
                Buffers: shared hit=4087
-               ->  Parallel Seq Scan on orders_part_year_1995 orders_part_year (actual time=0.006..4.237 rows=6437.67 loops=3)
+               ->  Parallel Seq Scan on orders_part_year_1995 orders_part_year (actual time=0.009..4.180 rows=6437.67 loops=3)
                      Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
                      Rows Removed by Filter: 69775
                      Buffers: shared hit=4087
  Planning:
-   Buffers: shared hit=18 read=1
+   Buffers: shared hit=20 read=1
    I/O Timings: shared read=0.003
- Planning Time: 0.153 ms
- Execution Time: 10.536 ms
+ Planning Time: 0.162 ms
+ Execution Time: 8.099 ms
 (17 rows)
 
-Time: 10.845 ms
+Time: 8.421 ms
 === 3) Non-key query: monthly (planning over 84 partitions)
                                                                                 QUERY PLAN                                                                                
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate (actual time=1.008..1.016 rows=1.00 loops=1)
-   Buffers: shared hit=11 read=184
-   I/O Timings: shared read=0.368
-   ->  Append (actual time=0.023..1.010 rows=41.00 loops=1)
-         Buffers: shared hit=11 read=184
-         I/O Timings: shared read=0.368
-         ->  Index Only Scan using orders_part_month_1992_01_o_custkey_idx on orders_part_month_1992_01 orders_part_month_1 (actual time=0.023..0.023 rows=2.00 loops=1)
+ Aggregate (actual time=1.027..1.035 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=200
+   I/O Timings: shared read=0.403
+   ->  Append (actual time=0.032..1.029 rows=41.00 loops=1)
+         Buffers: shared hit=1 read=200
+         I/O Timings: shared read=0.403
+         ->  Index Only Scan using orders_part_month_1992_01_o_custkey_idx on orders_part_month_1992_01 orders_part_month_1 (actual time=0.032..0.035 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 2
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.005
+               Buffers: shared read=4
+               I/O Timings: shared read=0.011
          ->  Index Only Scan using orders_part_month_1992_02_o_custkey_idx on orders_part_month_1992_02 orders_part_month_2 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_03_o_custkey_idx on orders_part_month_1992_03 orders_part_month_3 (actual time=0.012..0.012 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1992_03_o_custkey_idx on orders_part_month_1992_03 orders_part_month_3 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_04_o_custkey_idx on orders_part_month_1992_04 orders_part_month_4 (actual time=0.014..0.014 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1992_04_o_custkey_idx on orders_part_month_1992_04 orders_part_month_4 (actual time=0.015..0.018 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 2
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_05_o_custkey_idx on orders_part_month_1992_05 orders_part_month_5 (actual time=0.014..0.014 rows=1.00 loops=1)
+               Buffers: shared read=4
+               I/O Timings: shared read=0.008
+         ->  Index Only Scan using orders_part_month_1992_05_o_custkey_idx on orders_part_month_1992_05 orders_part_month_5 (actual time=0.016..0.016 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 1
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_06_o_custkey_idx on orders_part_month_1992_06 orders_part_month_6 (actual time=0.009..0.009 rows=0.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
-               Index Searches: 1
-               Buffers: shared read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_07_o_custkey_idx on orders_part_month_1992_07 orders_part_month_7 (actual time=0.013..0.013 rows=1.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
-               Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_08_o_custkey_idx on orders_part_month_1992_08 orders_part_month_8 (actual time=0.010..0.010 rows=0.00 loops=1)
+               Buffers: shared read=3
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1992_06_o_custkey_idx on orders_part_month_1992_06 orders_part_month_6 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_09_o_custkey_idx on orders_part_month_1992_09 orders_part_month_9 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1992_07_o_custkey_idx on orders_part_month_1992_07 orders_part_month_7 (actual time=0.015..0.015 rows=1.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 1
+               Index Searches: 1
+               Buffers: shared read=3
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1992_08_o_custkey_idx on orders_part_month_1992_08 orders_part_month_8 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_10_o_custkey_idx on orders_part_month_1992_10 orders_part_month_10 (actual time=0.014..0.014 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1992_09_o_custkey_idx on orders_part_month_1992_09 orders_part_month_9 (actual time=0.010..0.010 rows=0.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared read=2
+               I/O Timings: shared read=0.004
+         ->  Index Only Scan using orders_part_month_1992_10_o_custkey_idx on orders_part_month_1992_10 orders_part_month_10 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -160,30 +160,30 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1992_12_o_custkey_idx on orders_part_month_1992_12 orders_part_month_12 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1992_12_o_custkey_idx on orders_part_month_1992_12 orders_part_month_12 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_01_o_custkey_idx on orders_part_month_1993_01 orders_part_month_13 (actual time=0.013..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1993_01_o_custkey_idx on orders_part_month_1993_01 orders_part_month_13 (actual time=0.015..0.015 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 1
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_02_o_custkey_idx on orders_part_month_1993_02 orders_part_month_14 (actual time=0.014..0.014 rows=1.00 loops=1)
+               Buffers: shared read=3
+               I/O Timings: shared read=0.007
+         ->  Index Only Scan using orders_part_month_1993_02_o_custkey_idx on orders_part_month_1993_02 orders_part_month_14 (actual time=0.015..0.015 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 1
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
+               Buffers: shared read=3
+               I/O Timings: shared read=0.006
          ->  Index Only Scan using orders_part_month_1993_03_o_custkey_idx on orders_part_month_1993_03 orders_part_month_15 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
-               I/O Timings: shared read=0.004
+               I/O Timings: shared read=0.005
          ->  Index Only Scan using orders_part_month_1993_04_o_custkey_idx on orders_part_month_1993_04 orders_part_month_16 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
@@ -196,19 +196,19 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_06_o_custkey_idx on orders_part_month_1993_06 orders_part_month_18 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1993_06_o_custkey_idx on orders_part_month_1993_06 orders_part_month_18 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_07_o_custkey_idx on orders_part_month_1993_07 orders_part_month_19 (actual time=0.013..0.013 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1993_07_o_custkey_idx on orders_part_month_1993_07 orders_part_month_19 (actual time=0.015..0.017 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 2
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_08_o_custkey_idx on orders_part_month_1993_08 orders_part_month_20 (actual time=0.009..0.009 rows=0.00 loops=1)
+               Buffers: shared read=4
+               I/O Timings: shared read=0.008
+         ->  Index Only Scan using orders_part_month_1993_08_o_custkey_idx on orders_part_month_1993_08 orders_part_month_20 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -220,73 +220,73 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_10_o_custkey_idx on orders_part_month_1993_10 orders_part_month_22 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1993_10_o_custkey_idx on orders_part_month_1993_10 orders_part_month_22 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_11_o_custkey_idx on orders_part_month_1993_11 orders_part_month_23 (actual time=0.016..0.017 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1993_11_o_custkey_idx on orders_part_month_1993_11 orders_part_month_23 (actual time=0.016..0.018 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 2
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1993_12_o_custkey_idx on orders_part_month_1993_12 orders_part_month_24 (actual time=0.011..0.011 rows=0.00 loops=1)
+               Buffers: shared read=4
+               I/O Timings: shared read=0.008
+         ->  Index Only Scan using orders_part_month_1993_12_o_custkey_idx on orders_part_month_1993_12 orders_part_month_24 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
-               I/O Timings: shared read=0.005
+               I/O Timings: shared read=0.004
          ->  Index Only Scan using orders_part_month_1994_01_o_custkey_idx on orders_part_month_1994_01 orders_part_month_25 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_02_o_custkey_idx on orders_part_month_1994_02 orders_part_month_26 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_02_o_custkey_idx on orders_part_month_1994_02 orders_part_month_26 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_03_o_custkey_idx on orders_part_month_1994_03 orders_part_month_27 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_03_o_custkey_idx on orders_part_month_1994_03 orders_part_month_27 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_04_o_custkey_idx on orders_part_month_1994_04 orders_part_month_28 (actual time=0.015..0.015 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_04_o_custkey_idx on orders_part_month_1994_04 orders_part_month_28 (actual time=0.014..0.017 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 2
                Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_05_o_custkey_idx on orders_part_month_1994_05 orders_part_month_29 (actual time=0.017..0.017 rows=2.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
-               Index Searches: 1
-               Buffers: shared hit=1 read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_06_o_custkey_idx on orders_part_month_1994_06 orders_part_month_30 (actual time=0.011..0.011 rows=0.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
-               Index Searches: 1
-               Buffers: shared read=2
-               I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_07_o_custkey_idx on orders_part_month_1994_07 orders_part_month_31 (actual time=0.015..0.015 rows=0.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
-               Index Searches: 1
-               Buffers: shared read=2
+               Buffers: shared read=4
                I/O Timings: shared read=0.008
-         ->  Index Only Scan using orders_part_month_1994_08_o_custkey_idx on orders_part_month_1994_08 orders_part_month_32 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_05_o_custkey_idx on orders_part_month_1994_05 orders_part_month_29 (actual time=0.013..0.016 rows=2.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 2
+               Index Searches: 1
+               Buffers: shared read=4
+               I/O Timings: shared read=0.008
+         ->  Index Only Scan using orders_part_month_1994_06_o_custkey_idx on orders_part_month_1994_06 orders_part_month_30 (actual time=0.013..0.013 rows=0.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared read=2
+               I/O Timings: shared read=0.005
+         ->  Index Only Scan using orders_part_month_1994_07_o_custkey_idx on orders_part_month_1994_07 orders_part_month_31 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1994_09_o_custkey_idx on orders_part_month_1994_09 orders_part_month_33 (actual time=0.014..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_08_o_custkey_idx on orders_part_month_1994_08 orders_part_month_32 (actual time=0.010..0.010 rows=0.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 0
+               Index Searches: 1
+               Buffers: shared read=2
+               I/O Timings: shared read=0.004
+         ->  Index Only Scan using orders_part_month_1994_09_o_custkey_idx on orders_part_month_1994_09 orders_part_month_33 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
@@ -298,13 +298,13 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1994_11_o_custkey_idx on orders_part_month_1994_11 orders_part_month_35 (actual time=0.014..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_11_o_custkey_idx on orders_part_month_1994_11 orders_part_month_35 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1994_12_o_custkey_idx on orders_part_month_1994_12 orders_part_month_36 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1994_12_o_custkey_idx on orders_part_month_1994_12 orders_part_month_36 (actual time=0.009..0.009 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -316,15 +316,15 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_02_o_custkey_idx on orders_part_month_1995_02 orders_part_month_38 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_02_o_custkey_idx on orders_part_month_1995_02 orders_part_month_38 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_03_o_custkey_idx on orders_part_month_1995_03 orders_part_month_39 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_03_o_custkey_idx on orders_part_month_1995_03 orders_part_month_39 (actual time=0.011..0.011 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
-               Heap Fetches: 0
+               Heap Fetches: 1
                Index Searches: 1
                Buffers: shared hit=1 read=2
                I/O Timings: shared read=0.004
@@ -334,19 +334,19 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_05_o_custkey_idx on orders_part_month_1995_05 orders_part_month_41 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_05_o_custkey_idx on orders_part_month_1995_05 orders_part_month_41 (actual time=0.009..0.009 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_06_o_custkey_idx on orders_part_month_1995_06 orders_part_month_42 (actual time=0.016..0.017 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_06_o_custkey_idx on orders_part_month_1995_06 orders_part_month_42 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1995_07_o_custkey_idx on orders_part_month_1995_07 orders_part_month_43 (actual time=0.009..0.009 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_07_o_custkey_idx on orders_part_month_1995_07 orders_part_month_43 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -358,7 +358,7 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_09_o_custkey_idx on orders_part_month_1995_09 orders_part_month_45 (actual time=0.009..0.009 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_09_o_custkey_idx on orders_part_month_1995_09 orders_part_month_45 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -369,80 +369,80 @@ Time: 10.845 ms
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
-               I/O Timings: shared read=0.003
-         ->  Index Only Scan using orders_part_month_1995_11_o_custkey_idx on orders_part_month_1995_11 orders_part_month_47 (actual time=0.011..0.011 rows=0.00 loops=1)
+               I/O Timings: shared read=0.004
+         ->  Index Only Scan using orders_part_month_1995_11_o_custkey_idx on orders_part_month_1995_11 orders_part_month_47 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1995_12_o_custkey_idx on orders_part_month_1995_12 orders_part_month_48 (actual time=0.013..0.015 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1995_12_o_custkey_idx on orders_part_month_1995_12 orders_part_month_48 (actual time=0.014..0.017 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 2
                Index Searches: 1
                Buffers: shared read=4
-               I/O Timings: shared read=0.008
-         ->  Index Only Scan using orders_part_month_1996_01_o_custkey_idx on orders_part_month_1996_01 orders_part_month_49 (actual time=0.016..0.016 rows=1.00 loops=1)
+               I/O Timings: shared read=0.009
+         ->  Index Only Scan using orders_part_month_1996_01_o_custkey_idx on orders_part_month_1996_01 orders_part_month_49 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1996_02_o_custkey_idx on orders_part_month_1996_02 orders_part_month_50 (actual time=0.013..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_02_o_custkey_idx on orders_part_month_1996_02 orders_part_month_50 (actual time=0.012..0.012 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1996_03_o_custkey_idx on orders_part_month_1996_03 orders_part_month_51 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_03_o_custkey_idx on orders_part_month_1996_03 orders_part_month_51 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1996_04_o_custkey_idx on orders_part_month_1996_04 orders_part_month_52 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_04_o_custkey_idx on orders_part_month_1996_04 orders_part_month_52 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
-               I/O Timings: shared read=0.007
+               I/O Timings: shared read=0.006
          ->  Index Only Scan using orders_part_month_1996_05_o_custkey_idx on orders_part_month_1996_05 orders_part_month_53 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1996_06_o_custkey_idx on orders_part_month_1996_06 orders_part_month_54 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_06_o_custkey_idx on orders_part_month_1996_06 orders_part_month_54 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1996_07_o_custkey_idx on orders_part_month_1996_07 orders_part_month_55 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_07_o_custkey_idx on orders_part_month_1996_07 orders_part_month_55 (actual time=0.009..0.009 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1996_08_o_custkey_idx on orders_part_month_1996_08 orders_part_month_56 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_08_o_custkey_idx on orders_part_month_1996_08 orders_part_month_56 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1996_09_o_custkey_idx on orders_part_month_1996_09 orders_part_month_57 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_09_o_custkey_idx on orders_part_month_1996_09 orders_part_month_57 (actual time=0.012..0.012 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1996_10_o_custkey_idx on orders_part_month_1996_10 orders_part_month_58 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_10_o_custkey_idx on orders_part_month_1996_10 orders_part_month_58 (actual time=0.012..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1996_11_o_custkey_idx on orders_part_month_1996_11 orders_part_month_59 (actual time=0.013..0.016 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1996_11_o_custkey_idx on orders_part_month_1996_11 orders_part_month_59 (actual time=0.015..0.017 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 2
                Index Searches: 1
@@ -460,31 +460,31 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_02_o_custkey_idx on orders_part_month_1997_02 orders_part_month_62 (actual time=0.011..0.011 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_02_o_custkey_idx on orders_part_month_1997_02 orders_part_month_62 (actual time=0.010..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_03_o_custkey_idx on orders_part_month_1997_03 orders_part_month_63 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_03_o_custkey_idx on orders_part_month_1997_03 orders_part_month_63 (actual time=0.009..0.010 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_04_o_custkey_idx on orders_part_month_1997_04 orders_part_month_64 (actual time=0.010..0.010 rows=0.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_04_o_custkey_idx on orders_part_month_1997_04 orders_part_month_64 (actual time=0.011..0.012 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_05_o_custkey_idx on orders_part_month_1997_05 orders_part_month_65 (actual time=0.015..0.015 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_05_o_custkey_idx on orders_part_month_1997_05 orders_part_month_65 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
-               I/O Timings: shared read=0.007
-         ->  Index Only Scan using orders_part_month_1997_06_o_custkey_idx on orders_part_month_1997_06 orders_part_month_66 (actual time=0.013..0.013 rows=1.00 loops=1)
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1997_06_o_custkey_idx on orders_part_month_1997_06 orders_part_month_66 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
@@ -496,13 +496,13 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_08_o_custkey_idx on orders_part_month_1997_08 orders_part_month_68 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_08_o_custkey_idx on orders_part_month_1997_08 orders_part_month_68 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
-               I/O Timings: shared read=0.005
-         ->  Index Only Scan using orders_part_month_1997_09_o_custkey_idx on orders_part_month_1997_09 orders_part_month_69 (actual time=0.012..0.012 rows=0.00 loops=1)
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1997_09_o_custkey_idx on orders_part_month_1997_09 orders_part_month_69 (actual time=0.009..0.009 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
@@ -514,43 +514,43 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1997_11_o_custkey_idx on orders_part_month_1997_11 orders_part_month_71 (actual time=0.013..0.013 rows=1.00 loops=1)
-               Index Cond: (o_custkey = 3451)
-               Heap Fetches: 1
-               Index Searches: 1
-               Buffers: shared read=3
-               I/O Timings: shared read=0.007
-         ->  Index Only Scan using orders_part_month_1997_12_o_custkey_idx on orders_part_month_1997_12 orders_part_month_72 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_11_o_custkey_idx on orders_part_month_1997_11 orders_part_month_71 (actual time=0.014..0.014 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1998_01_o_custkey_idx on orders_part_month_1998_01 orders_part_month_73 (actual time=0.014..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1997_12_o_custkey_idx on orders_part_month_1997_12 orders_part_month_72 (actual time=0.014..0.015 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
-               I/O Timings: shared read=0.007
-         ->  Index Only Scan using orders_part_month_1998_02_o_custkey_idx on orders_part_month_1998_02 orders_part_month_74 (actual time=0.009..0.009 rows=0.00 loops=1)
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1998_01_o_custkey_idx on orders_part_month_1998_01 orders_part_month_73 (actual time=0.019..0.019 rows=1.00 loops=1)
+               Index Cond: (o_custkey = 3451)
+               Heap Fetches: 1
+               Index Searches: 1
+               Buffers: shared read=3
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1998_02_o_custkey_idx on orders_part_month_1998_02 orders_part_month_74 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1998_03_o_custkey_idx on orders_part_month_1998_03 orders_part_month_75 (actual time=0.015..0.015 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1998_03_o_custkey_idx on orders_part_month_1998_03 orders_part_month_75 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1998_04_o_custkey_idx on orders_part_month_1998_04 orders_part_month_76 (actual time=0.013..0.013 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1998_04_o_custkey_idx on orders_part_month_1998_04 orders_part_month_76 (actual time=0.012..0.012 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
                I/O Timings: shared read=0.006
-         ->  Index Only Scan using orders_part_month_1998_05_o_custkey_idx on orders_part_month_1998_05 orders_part_month_77 (actual time=0.013..0.015 rows=2.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1998_05_o_custkey_idx on orders_part_month_1998_05 orders_part_month_77 (actual time=0.014..0.017 rows=2.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 2
                Index Searches: 1
@@ -562,69 +562,69 @@ Time: 10.845 ms
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Index Only Scan using orders_part_month_1998_07_o_custkey_idx on orders_part_month_1998_07 orders_part_month_79 (actual time=0.014..0.014 rows=1.00 loops=1)
+         ->  Index Only Scan using orders_part_month_1998_07_o_custkey_idx on orders_part_month_1998_07 orders_part_month_79 (actual time=0.013..0.013 rows=1.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 1
                Index Searches: 1
                Buffers: shared read=3
-               I/O Timings: shared read=0.007
-         ->  Index Only Scan using orders_part_month_1998_08_o_custkey_idx on orders_part_month_1998_08 orders_part_month_80 (actual time=0.010..0.010 rows=0.00 loops=1)
+               I/O Timings: shared read=0.006
+         ->  Index Only Scan using orders_part_month_1998_08_o_custkey_idx on orders_part_month_1998_08 orders_part_month_80 (actual time=0.011..0.011 rows=0.00 loops=1)
                Index Cond: (o_custkey = 3451)
                Heap Fetches: 0
                Index Searches: 1
                Buffers: shared read=2
                I/O Timings: shared read=0.004
-         ->  Seq Scan on orders_part_month_1998_09 orders_part_month_81 (actual time=0.004..0.004 rows=0.00 loops=1)
+         ->  Seq Scan on orders_part_month_1998_09 orders_part_month_81 (actual time=0.003..0.003 rows=0.00 loops=1)
                Filter: (o_custkey = 3451)
          ->  Seq Scan on orders_part_month_1998_10 orders_part_month_82 (actual time=0.002..0.002 rows=0.00 loops=1)
                Filter: (o_custkey = 3451)
-         ->  Seq Scan on orders_part_month_1998_11 orders_part_month_83 (actual time=0.001..0.001 rows=0.00 loops=1)
+         ->  Seq Scan on orders_part_month_1998_11 orders_part_month_83 (actual time=0.002..0.002 rows=0.00 loops=1)
                Filter: (o_custkey = 3451)
-         ->  Seq Scan on orders_part_month_1998_12 orders_part_month_84 (actual time=0.004..0.004 rows=0.00 loops=1)
+         ->  Seq Scan on orders_part_month_1998_12 orders_part_month_84 (actual time=0.001..0.001 rows=0.00 loops=1)
                Filter: (o_custkey = 3451)
  Planning:
-   Buffers: shared hit=682 read=72
-   I/O Timings: shared read=0.160
- Planning Time: 3.119 ms
- Execution Time: 1.477 ms
+   Buffers: shared hit=356 read=83
+   I/O Timings: shared read=0.182
+ Planning Time: 2.330 ms
+ Execution Time: 1.512 ms
 (499 rows)
 
-Time: 5.804 ms
+Time: 4.712 ms
 === 4) Non-key query: yearly (planning over 7 partitions)
                                                        QUERY PLAN                                                        
 -------------------------------------------------------------------------------------------------------------------------
- Aggregate (actual time=0.333..0.335 rows=1.00 loops=1)
-   Buffers: shared hit=22 read=40
-   I/O Timings: shared read=0.146
-   ->  Append (actual time=0.045..0.331 rows=41.00 loops=1)
-         Buffers: shared hit=22 read=40
-         I/O Timings: shared read=0.146
-         ->  Bitmap Heap Scan on orders_part_year_1992 orders_part_year_1 (actual time=0.044..0.081 rows=6.00 loops=1)
+ Aggregate (actual time=0.276..0.278 rows=1.00 loops=1)
+   Buffers: shared hit=23 read=39
+   I/O Timings: shared read=0.149
+   ->  Append (actual time=0.052..0.273 rows=41.00 loops=1)
+         Buffers: shared hit=23 read=39
+         I/O Timings: shared read=0.149
+         ->  Bitmap Heap Scan on orders_part_year_1992 orders_part_year_1 (actual time=0.052..0.084 rows=6.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=6
                Buffers: shared read=9
-               I/O Timings: shared read=0.053
+               I/O Timings: shared read=0.056
                ->  Bitmap Index Scan on orders_part_year_1992_o_custkey_idx (actual time=0.016..0.016 rows=6.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
                      I/O Timings: shared read=0.006
-         ->  Bitmap Heap Scan on orders_part_year_1993 orders_part_year_2 (actual time=0.030..0.057 rows=6.00 loops=1)
+         ->  Bitmap Heap Scan on orders_part_year_1993 orders_part_year_2 (actual time=0.027..0.053 rows=6.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=6
                Buffers: shared read=9
-               I/O Timings: shared read=0.037
-               ->  Bitmap Index Scan on orders_part_year_1993_o_custkey_idx (actual time=0.016..0.016 rows=6.00 loops=1)
+               I/O Timings: shared read=0.034
+               ->  Bitmap Index Scan on orders_part_year_1993_o_custkey_idx (actual time=0.014..0.014 rows=6.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
-                     I/O Timings: shared read=0.008
-         ->  Bitmap Heap Scan on orders_part_year_1994 orders_part_year_3 (actual time=0.030..0.056 rows=7.00 loops=1)
+                     I/O Timings: shared read=0.006
+         ->  Bitmap Heap Scan on orders_part_year_1994 orders_part_year_3 (actual time=0.029..0.061 rows=7.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=7
-               Buffers: shared read=10
-               I/O Timings: shared read=0.032
-               ->  Bitmap Index Scan on orders_part_year_1994_o_custkey_idx (actual time=0.013..0.013 rows=7.00 loops=1)
+               Buffers: shared hit=1 read=9
+               I/O Timings: shared read=0.037
+               ->  Bitmap Index Scan on orders_part_year_1994_o_custkey_idx (actual time=0.015..0.015 rows=7.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
@@ -639,22 +639,22 @@ Time: 5.804 ms
                      Index Searches: 1
                      Buffers: shared read=3
                      I/O Timings: shared read=0.006
-         ->  Bitmap Heap Scan on orders_part_year_1996 orders_part_year_5 (actual time=0.074..0.078 rows=7.00 loops=1)
+         ->  Bitmap Heap Scan on orders_part_year_1996 orders_part_year_5 (actual time=0.016..0.020 rows=7.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=7
                Buffers: shared hit=7 read=3
                I/O Timings: shared read=0.006
-               ->  Bitmap Index Scan on orders_part_year_1996_o_custkey_idx (actual time=0.071..0.071 rows=7.00 loops=1)
+               ->  Bitmap Index Scan on orders_part_year_1996_o_custkey_idx (actual time=0.013..0.013 rows=7.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
                      I/O Timings: shared read=0.006
-         ->  Bitmap Heap Scan on orders_part_year_1997 orders_part_year_6 (actual time=0.016..0.019 rows=5.00 loops=1)
+         ->  Bitmap Heap Scan on orders_part_year_1997 orders_part_year_6 (actual time=0.015..0.017 rows=5.00 loops=1)
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=5
                Buffers: shared hit=5 read=3
                I/O Timings: shared read=0.006
-               ->  Bitmap Index Scan on orders_part_year_1997_o_custkey_idx (actual time=0.013..0.013 rows=5.00 loops=1)
+               ->  Bitmap Index Scan on orders_part_year_1997_o_custkey_idx (actual time=0.012..0.012 rows=5.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
@@ -663,20 +663,20 @@ Time: 5.804 ms
                Recheck Cond: (o_custkey = 3451)
                Heap Blocks: exact=6
                Buffers: shared hit=6 read=3
-               I/O Timings: shared read=0.005
-               ->  Bitmap Index Scan on orders_part_year_1998_o_custkey_idx (actual time=0.012..0.012 rows=6.00 loops=1)
+               I/O Timings: shared read=0.006
+               ->  Bitmap Index Scan on orders_part_year_1998_o_custkey_idx (actual time=0.011..0.011 rows=6.00 loops=1)
                      Index Cond: (o_custkey = 3451)
                      Index Searches: 1
                      Buffers: shared read=3
-                     I/O Timings: shared read=0.005
+                     I/O Timings: shared read=0.006
  Planning:
    Buffers: shared hit=27 read=6
    I/O Timings: shared read=0.014
- Planning Time: 0.201 ms
- Execution Time: 0.410 ms
+ Planning Time: 0.203 ms
+ Execution Time: 0.356 ms
 (81 rows)
 
-Time: 0.810 ms
+Time: 0.783 ms
 === 5) Sizes: partitioned heap total and local index total
  layout  | heap_total | index_total 
 ---------+------------+-------------
@@ -684,8 +684,8 @@ Time: 0.810 ms
  yearly  | 209 MB     | 23 MB
 (2 rows)
 
-Time: 1.719 ms
+Time: 1.913 ms
 DROP TABLE
-Time: 4161.207 ms (00:04.161)
+Time: 61.510 ms
 DROP TABLE
-Time: 1006.872 ms (00:01.007)
+Time: 21.051 ms

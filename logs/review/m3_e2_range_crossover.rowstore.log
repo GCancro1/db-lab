@@ -1,156 +1,155 @@
 # file:   sql/rowstore/m3_e2_range_crossover.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:57:00-05:00
-# commit: f723d70
+# date:   2026-12-17T13:23:55-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.056 ms
+Time: 0.061 ms
 psql:<stdin>:29: NOTICE:  index "idx_lineitem_shipdate" does not exist, skipping
 DROP INDEX
-Time: 0.121 ms
+Time: 0.106 ms
 CREATE INDEX
-Time: 1442.097 ms (00:01.442)
+Time: 1397.106 ms (00:01.397)
 ANALYZE
-Time: 206.777 ms
+Time: 196.445 ms
 === 1 seed row: one day (1995-03-01 .. 1995-03-02)
                                                                   QUERY PLAN                                                                  
 ----------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=9157.69..9157.70 rows=1 width=32) (actual time=3.867..3.869 rows=1.00 loops=1)
-   Buffers: shared hit=117 read=2212
-   I/O Timings: shared read=0.509
-   ->  Bitmap Heap Scan on lineitem  (cost=38.83..9138.38 rows=2575 width=12) (actual time=0.411..3.289 rows=2446.00 loops=1)
+ Aggregate  (cost=9167.92..9167.93 rows=1 width=32) (actual time=2.247..2.248 rows=1.00 loops=1)
+   Buffers: shared hit=874 read=411
+   I/O Timings: shared read=0.149
+   ->  Bitmap Heap Scan on lineitem  (cost=38.83..9148.60 rows=2575 width=12) (actual time=0.325..1.760 rows=2446.00 loops=1)
          Recheck Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-03-02'::date))
-         Heap Blocks: exact=2324
-         Buffers: shared hit=117 read=2212
-         I/O Timings: shared read=0.509
-         ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..38.18 rows=2575 width=0) (actual time=0.229..0.229 rows=2446.00 loops=1)
+         Heap Blocks: exact=1280
+         Buffers: shared hit=874 read=411
+         I/O Timings: shared read=0.149
+         ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..38.18 rows=2575 width=0) (actual time=0.159..0.159 rows=2446.00 loops=1)
                Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-03-02'::date))
                Index Searches: 1
                Buffers: shared read=5
-               I/O Timings: shared read=0.018
+               I/O Timings: shared read=0.015
  Planning:
    Buffers: shared hit=49 read=1
-   I/O Timings: shared read=0.010
- Planning Time: 0.224 ms
- Execution Time: 3.907 ms
+   I/O Timings: shared read=0.003
+ Planning Time: 0.223 ms
+ Execution Time: 2.281 ms
 (18 rows)
 
-Time: 4.838 ms
+Time: 3.124 ms
 === 2) one month (March 1995)
                                                                     QUERY PLAN                                                                    
 --------------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=111581.48..111581.49 rows=1 width=32) (actual time=85.557..85.559 rows=1.00 loops=1)
-   Buffers: shared hit=965 read=39144 written=30
-   I/O Timings: shared read=2.777 write=0.278
-   ->  Bitmap Heap Scan on lineitem  (cost=1040.06..111013.94 rows=75671 width=12) (actual time=8.801..63.814 rows=78025.00 loops=1)
+ Aggregate  (cost=112930.79..112930.80 rows=1 width=32) (actual time=29.850..29.851 rows=1.00 loops=1)
+   Buffers: shared hit=1749 read=2811
+   I/O Timings: shared read=0.742
+   ->  Bitmap Heap Scan on lineitem  (cost=1053.07..112356.66 rows=76550 width=12) (actual time=2.215..11.507 rows=78025.00 loops=1)
          Recheck Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
-         Heap Blocks: exact=40038
-         Buffers: shared hit=965 read=39144 written=30
-         I/O Timings: shared read=2.777 write=0.278
-         ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..1021.14 rows=75671 width=0) (actual time=4.650..4.651 rows=78025.00 loops=1)
+         Heap Blocks: exact=4489
+         Buffers: shared hit=1749 read=2811
+         I/O Timings: shared read=0.742
+         ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..1033.93 rows=76550 width=0) (actual time=1.781..1.781 rows=78025.00 loops=1)
                Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
                Index Searches: 1
                Buffers: shared hit=5 read=66
-               I/O Timings: shared read=0.303
- Planning Time: 0.056 ms
+               I/O Timings: shared read=0.188
+ Planning Time: 0.035 ms
  JIT:
    Functions: 5
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 0.296 ms (Deform 0.172 ms), Inlining 0.000 ms, Optimization 0.281 ms, Emission 4.067 ms, Total 4.645 ms
- Execution Time: 97.332 ms
+   Timing: Generation 0.305 ms (Deform 0.178 ms), Inlining 0.000 ms, Optimization 0.256 ms, Emission 4.052 ms, Total 4.613 ms
+ Execution Time: 42.086 ms
 (19 rows)
 
-Time: 97.619 ms
+Time: 42.316 ms
 === 3) one quarter (Q1 1995)
                                                                             QUERY PLAN                                                                            
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate  (cost=150543.69..150543.70 rows=1 width=32) (actual time=136.205..142.153 rows=1.00 loops=1)
-   Buffers: shared hit=37 read=67057 written=2
-   I/O Timings: shared read=6.101 write=0.077
-   ->  Gather  (cost=150543.46..150543.67 rows=2 width=32) (actual time=136.188..142.137 rows=3.00 loops=1)
+ Finalize Aggregate  (cost=152530.29..152530.30 rows=1 width=32) (actual time=88.098..93.775 rows=1.00 loops=1)
+   Buffers: shared hit=609 read=58490 written=40
+   I/O Timings: shared read=38.390 write=0.627
+   ->  Gather  (cost=152530.07..152530.28 rows=2 width=32) (actual time=87.439..93.756 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=37 read=67057 written=2
-         I/O Timings: shared read=6.101 write=0.077
-         ->  Partial Aggregate  (cost=149543.46..149543.47 rows=1 width=32) (actual time=124.848..124.849 rows=1.00 loops=3)
-               Buffers: shared hit=37 read=67057 written=2
-               I/O Timings: shared read=6.101 write=0.077
-               ->  Parallel Bitmap Heap Scan on lineitem  (cost=3018.21..148856.33 rows=91617 width=12) (actual time=11.492..106.038 rows=75084.33 loops=3)
+         Buffers: shared hit=609 read=58490 written=40
+         I/O Timings: shared read=38.390 write=0.627
+         ->  Partial Aggregate  (cost=151530.07..151530.08 rows=1 width=32) (actual time=76.783..76.784 rows=1.00 loops=3)
+               Buffers: shared hit=609 read=58490 written=40
+               I/O Timings: shared read=38.390 write=0.627
+               ->  Parallel Bitmap Heap Scan on lineitem  (cost=2986.01..150850.32 rows=90633 width=12) (actual time=10.439..56.889 rows=75084.33 loops=3)
                      Recheck Cond: ((l_shipdate >= '1995-01-01'::date) AND (l_shipdate < '1995-04-01'::date))
-                     Rows Removed by Index Recheck: 536191
-                     Heap Blocks: exact=13171 lossy=13019
-                     Buffers: shared hit=37 read=67057 written=2
-                     I/O Timings: shared read=6.101 write=0.077
-                     Worker 0:  Heap Blocks: exact=7510 lossy=7743
-                     Worker 1:  Heap Blocks: exact=12942 lossy=12472
-                     ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..2963.24 rows=219881 width=0) (actual time=15.522..15.523 rows=225253.00 loops=1)
+                     Heap Blocks: exact=20182
+                     Buffers: shared hit=609 read=58490 written=40
+                     I/O Timings: shared read=38.390 write=0.627
+                     Worker 0:  Heap Blocks: exact=19326
+                     Worker 1:  Heap Blocks: exact=19354
+                     ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..2931.63 rows=217520 width=0) (actual time=13.645..13.646 rows=225253.00 loops=1)
                            Index Cond: ((l_shipdate >= '1995-01-01'::date) AND (l_shipdate < '1995-04-01'::date))
                            Index Searches: 1
-                           Buffers: shared read=197
-                           I/O Timings: shared read=0.419
- Planning Time: 0.073 ms
+                           Buffers: shared hit=70 read=127
+                           I/O Timings: shared read=0.359
+ Planning Time: 0.070 ms
  JIT:
    Functions: 17
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 1.380 ms (Deform 0.534 ms), Inlining 0.000 ms, Optimization 0.749 ms, Emission 12.022 ms, Total 14.151 ms
- Execution Time: 142.635 ms
-(30 rows)
+   Timing: Generation 1.301 ms (Deform 0.566 ms), Inlining 0.000 ms, Optimization 0.759 ms, Emission 12.126 ms, Total 14.186 ms
+ Execution Time: 94.254 ms
+(29 rows)
 
-Time: 142.945 ms
+Time: 94.543 ms
 === 4) one year (1995)
                                                                     QUERY PLAN                                                                    
 --------------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate  (cost=158395.89..158395.90 rows=1 width=32) (actual time=195.022..199.859 rows=1.00 loops=1)
-   Buffers: shared hit=16004 read=101060
-   I/O Timings: shared read=3.551
-   ->  Gather  (cost=158395.67..158395.88 rows=2 width=32) (actual time=195.010..199.847 rows=3.00 loops=1)
+ Finalize Aggregate  (cost=159910.10..159910.11 rows=1 width=32) (actual time=196.076..201.232 rows=1.00 loops=1)
+   Buffers: shared hit=16007 read=102501
+   I/O Timings: shared read=3.091
+   ->  Gather  (cost=159909.88..159910.09 rows=2 width=32) (actual time=195.940..201.220 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=16004 read=101060
-         I/O Timings: shared read=3.551
-         ->  Partial Aggregate  (cost=157395.67..157395.68 rows=1 width=32) (actual time=184.035..184.035 rows=1.00 loops=3)
-               Buffers: shared hit=16004 read=101060
-               I/O Timings: shared read=3.551
-               ->  Parallel Seq Scan on lineitem  (cost=0.00..154574.84 rows=376110 width=12) (actual time=4.558..134.092 rows=304987.67 loops=3)
+         Buffers: shared hit=16007 read=102501
+         I/O Timings: shared read=3.091
+         ->  Partial Aggregate  (cost=158909.88..158909.89 rows=1 width=32) (actual time=185.430..185.431 rows=1.00 loops=3)
+               Buffers: shared hit=16007 read=102501
+               I/O Timings: shared read=3.091
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..156011.81 rows=386409 width=12) (actual time=4.466..135.432 rows=304987.67 loops=3)
                      Filter: ((l_shipdate >= '1995-01-01'::date) AND (l_shipdate < '1996-01-01'::date))
                      Rows Removed by Filter: 1695417
-                     Buffers: shared hit=16004 read=101060
-                     I/O Timings: shared read=3.551
- Planning Time: 0.067 ms
+                     Buffers: shared hit=16007 read=102501
+                     I/O Timings: shared read=3.091
+ Planning Time: 0.069 ms
  JIT:
    Functions: 17
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 1.357 ms (Deform 0.539 ms), Inlining 0.000 ms, Optimization 0.787 ms, Emission 12.818 ms, Total 14.963 ms
- Execution Time: 200.324 ms
+   Timing: Generation 1.322 ms (Deform 0.529 ms), Inlining 0.000 ms, Optimization 0.756 ms, Emission 12.668 ms, Total 14.746 ms
+ Execution Time: 201.694 ms
 (22 rows)
 
-Time: 200.600 ms
+Time: 201.974 ms
 === 5) full table
                                                                     QUERY PLAN                                                                     
 ---------------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate  (cost=161826.88..161826.89 rows=1 width=32) (actual time=445.728..450.777 rows=1.00 loops=1)
-   Buffers: shared hit=16004 read=101060
-   I/O Timings: shared read=2.401
-   ->  Gather  (cost=161826.65..161826.86 rows=2 width=32) (actual time=445.518..450.763 rows=3.00 loops=1)
+ Finalize Aggregate  (cost=163262.67..163262.68 rows=1 width=32) (actual time=441.138..446.249 rows=1.00 loops=1)
+   Buffers: shared hit=16007 read=102501
+   I/O Timings: shared read=3.084
+   ->  Gather  (cost=163262.45..163262.66 rows=2 width=32) (actual time=441.031..446.236 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=16004 read=101060
-         I/O Timings: shared read=2.401
-         ->  Partial Aggregate  (cost=160826.65..160826.66 rows=1 width=32) (actual time=435.478..435.478 rows=1.00 loops=3)
-               Buffers: shared hit=16004 read=101060
-               I/O Timings: shared read=2.401
-               ->  Parallel Seq Scan on lineitem  (cost=0.00..142071.23 rows=2500723 width=12) (actual time=0.119..72.527 rows=2000405.00 loops=3)
-                     Buffers: shared hit=16004 read=101060
-                     I/O Timings: shared read=2.401
- Planning Time: 0.052 ms
+         Buffers: shared hit=16007 read=102501
+         I/O Timings: shared read=3.084
+         ->  Partial Aggregate  (cost=162262.45..162262.46 rows=1 width=32) (actual time=430.846..430.847 rows=1.00 loops=3)
+               Buffers: shared hit=16007 read=102501
+               I/O Timings: shared read=3.084
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..143510.54 rows=2500254 width=12) (actual time=0.098..72.344 rows=2000405.00 loops=3)
+                     Buffers: shared hit=16007 read=102501
+                     I/O Timings: shared read=3.084
+ Planning Time: 0.050 ms
  JIT:
    Functions: 11
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 0.688 ms (Deform 0.249 ms), Inlining 0.000 ms, Optimization 0.622 ms, Emission 9.047 ms, Total 10.357 ms
- Execution Time: 451.106 ms
+   Timing: Generation 0.747 ms (Deform 0.247 ms), Inlining 0.000 ms, Optimization 0.527 ms, Emission 8.538 ms, Total 9.812 ms
+ Execution Time: 446.569 ms
 (20 rows)
 
-Time: 451.363 ms
+Time: 446.839 ms
 DROP INDEX
-Time: 4.147 ms
+Time: 4.598 ms

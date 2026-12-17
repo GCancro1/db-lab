@@ -1,517 +1,517 @@
 # file:   sql/rowstore/m6_e3_pruning_rules.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:57:49-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:36-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.067 ms
+Time: 0.061 ms
 psql:<stdin>:28: NOTICE:  table "orders_part_month" does not exist, skipping
 DROP TABLE
-Time: 0.131 ms
+Time: 0.117 ms
 CREATE TABLE
-Time: 2.435 ms
+Time: 1.988 ms
 DO
-Time: 40.682 ms
+Time: 36.533 ms
 INSERT 0 1500000
-Time: 1573.170 ms (00:01.573)
+Time: 1562.440 ms (00:01.562)
 ANALYZE
-Time: 4303.397 ms (00:04.303)
+Time: 4320.669 ms (00:04.321)
 === 1) Sargable range on partition key (constants): one partition
                                                                        QUERY PLAN                                                                       
 --------------------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=683.98..683.99 rows=1 width=8) (actual time=2.355..2.355 rows=1.00 loops=1)
-   Buffers: shared hit=199 read=147
-   I/O Timings: shared read=0.246
-   ->  Seq Scan on orders_part_month_1995_03 orders_part_month  (cost=0.00..635.69 rows=19313 width=0) (actual time=0.055..1.818 rows=19313.00 loops=1)
+ Aggregate  (cost=683.98..683.99 rows=1 width=8) (actual time=2.356..2.357 rows=1.00 loops=1)
+   Buffers: shared hit=198 read=148
+   I/O Timings: shared read=0.170
+   ->  Seq Scan on orders_part_month_1995_03 orders_part_month  (cost=0.00..635.69 rows=19313 width=0) (actual time=0.006..1.840 rows=19313.00 loops=1)
          Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
-         Buffers: shared hit=199 read=147
-         I/O Timings: shared read=0.246
+         Buffers: shared hit=198 read=148
+         I/O Timings: shared read=0.170
  Planning:
-   Buffers: shared hit=297 read=6
-   I/O Timings: shared read=0.017
- Planning Time: 0.830 ms
- Execution Time: 2.372 ms
+   Buffers: shared hit=298 read=6
+   I/O Timings: shared read=0.022
+ Planning Time: 0.840 ms
+ Execution Time: 2.374 ms
 (12 rows)
 
-Time: 3.597 ms
+Time: 3.598 ms
 === 2) Function on partition key: all 84 partitions appear (long output)
                                                                   QUERY PLAN                                                                  
 ----------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate (actual time=98.448..101.269 rows=1.00 loops=1)
-   Buffers: shared hit=8719 read=18126 written=7883
-   I/O Timings: shared read=4.840 write=17.209
-   ->  Gather (actual time=98.441..101.264 rows=3.00 loops=1)
+ Finalize Aggregate (actual time=107.412..110.486 rows=1.00 loops=1)
+   Buffers: shared hit=9825 read=17020 written=5733
+   I/O Timings: shared read=5.556 write=18.764
+   ->  Gather (actual time=107.403..110.479 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=8719 read=18126 written=7883
-         I/O Timings: shared read=4.840 write=17.209
-         ->  Partial Aggregate (actual time=93.405..93.417 rows=1.00 loops=3)
-               Buffers: shared hit=8719 read=18126 written=7883
-               I/O Timings: shared read=4.840 write=17.209
-               ->  Parallel Append (actual time=76.524..93.229 rows=6437.67 loops=3)
-                     Buffers: shared hit=8719 read=18126 written=7883
-                     I/O Timings: shared read=4.840 write=17.209
+         Buffers: shared hit=9825 read=17020 written=5733
+         I/O Timings: shared read=5.556 write=18.764
+         ->  Partial Aggregate (actual time=102.497..102.511 rows=1.00 loops=3)
+               Buffers: shared hit=9825 read=17020 written=5733
+               I/O Timings: shared read=5.556 write=18.764
+               ->  Parallel Append (actual time=82.348..102.322 rows=6437.67 loops=3)
+                     Buffers: shared hit=9825 read=17020 written=5733
+                     I/O Timings: shared read=5.556 write=18.764
                      ->  Seq Scan on orders_part_month_1998_09 orders_part_month_81 (actual time=0.005..0.005 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                      ->  Seq Scan on orders_part_month_1998_10 orders_part_month_82 (actual time=0.004..0.005 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                     ->  Seq Scan on orders_part_month_1998_11 orders_part_month_83 (actual time=0.004..0.004 rows=0.00 loops=1)
+                     ->  Seq Scan on orders_part_month_1998_11 orders_part_month_83 (actual time=0.003..0.004 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                     ->  Seq Scan on orders_part_month_1998_12 orders_part_month_84 (actual time=0.003..0.004 rows=0.00 loops=1)
+                     ->  Seq Scan on orders_part_month_1998_12 orders_part_month_84 (actual time=0.007..0.007 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                     ->  Parallel Seq Scan on orders_part_month_1996_08 orders_part_month_56 (actual time=3.807..3.807 rows=0.00 loops=1)
+                     ->  Parallel Seq Scan on orders_part_month_1996_08 orders_part_month_56 (actual time=4.110..4.110 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19724
-                           Buffers: shared hit=199 read=154 written=43
-                           I/O Timings: shared read=0.068 write=0.158
-                     ->  Parallel Seq Scan on orders_part_month_1994_03 orders_part_month_27 (actual time=3.858..3.858 rows=0.00 loops=1)
+                           Buffers: shared hit=191 read=162 written=78
+                           I/O Timings: shared read=0.206 write=0.260
+                     ->  Parallel Seq Scan on orders_part_month_1994_03 orders_part_month_27 (actual time=3.866..3.866 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19546
-                           Buffers: shared hit=197 read=153 written=36
-                           I/O Timings: shared read=0.083 write=0.166
-                     ->  Parallel Seq Scan on orders_part_month_1994_01 orders_part_month_25 (actual time=3.837..3.837 rows=0.00 loops=1)
+                           Buffers: shared hit=189 read=161 written=63
+                           I/O Timings: shared read=0.103 write=0.250
+                     ->  Parallel Seq Scan on orders_part_month_1994_01 orders_part_month_25 (actual time=4.104..4.104 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19502
-                           Buffers: shared hit=191 read=159 written=72
-                           I/O Timings: shared read=0.075 write=0.220
-                     ->  Parallel Seq Scan on orders_part_month_1997_05 orders_part_month_65 (actual time=3.869..3.869 rows=0.00 loops=1)
+                           Buffers: shared hit=182 read=168 written=168
+                           I/O Timings: shared read=0.040 write=0.370
+                     ->  Parallel Seq Scan on orders_part_month_1997_05 orders_part_month_65 (actual time=3.940..3.940 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19519
-                           Buffers: shared hit=189 read=160 written=77
-                           I/O Timings: shared read=0.065 write=0.234
-                     ->  Parallel Seq Scan on orders_part_month_1995_10 orders_part_month_46 (actual time=3.812..3.812 rows=0.00 loops=1)
+                           Buffers: shared hit=198 read=151 written=151
+                           I/O Timings: shared read=0.094 write=0.315
+                     ->  Parallel Seq Scan on orders_part_month_1995_10 orders_part_month_46 (actual time=4.114..4.114 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19502
-                           Buffers: shared hit=182 read=167 written=92
-                           I/O Timings: shared read=0.067 write=0.231
-                     ->  Parallel Seq Scan on orders_part_month_1995_01 orders_part_month_37 (actual time=4.322..4.322 rows=0.00 loops=1)
+                           Buffers: shared hit=175 read=174 written=149
+                           I/O Timings: shared read=0.046 write=0.270
+                     ->  Parallel Seq Scan on orders_part_month_1995_01 orders_part_month_37 (actual time=4.142..4.142 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19472
-                           Buffers: shared hit=186 read=163 written=95
-                           I/O Timings: shared read=0.046 write=0.268
-                     ->  Parallel Seq Scan on orders_part_month_1997_12 orders_part_month_72 (actual time=3.850..3.850 rows=0.00 loops=1)
+                           Buffers: shared hit=179 read=170 written=141
+                           I/O Timings: shared read=0.043 write=0.254
+                     ->  Parallel Seq Scan on orders_part_month_1997_12 orders_part_month_72 (actual time=3.349..3.349 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19450
-                           Buffers: shared hit=177 read=172 written=121
-                           I/O Timings: shared read=0.079 write=0.307
-                     ->  Parallel Seq Scan on orders_part_month_1995_07 orders_part_month_43 (actual time=3.831..3.831 rows=0.00 loops=1)
+                           Buffers: shared hit=194 read=155 written=10
+                           I/O Timings: shared read=0.062 write=0.025
+                     ->  Parallel Seq Scan on orders_part_month_1995_07 orders_part_month_43 (actual time=3.301..3.301 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19471
-                           Buffers: shared hit=173 read=175 written=128
-                           I/O Timings: shared read=0.042 write=0.341
-                     ->  Parallel Seq Scan on orders_part_month_1998_03 orders_part_month_75 (actual time=3.761..3.761 rows=0.00 loops=1)
+                           Buffers: shared hit=175 read=173 written=19
+                           I/O Timings: shared read=0.054 write=0.044
+                     ->  Parallel Seq Scan on orders_part_month_1998_03 orders_part_month_75 (actual time=3.383..3.383 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19462
-                           Buffers: shared hit=165 read=183 written=144
-                           I/O Timings: shared read=0.024 write=0.355
-                     ->  Parallel Seq Scan on orders_part_month_1995_08 orders_part_month_44 (actual time=3.823..3.824 rows=0.00 loops=1)
+                           Buffers: shared hit=183 read=165 written=53
+                           I/O Timings: shared read=0.035 write=0.105
+                     ->  Parallel Seq Scan on orders_part_month_1995_08 orders_part_month_44 (actual time=3.431..3.431 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19460
-                           Buffers: shared hit=163 read=185 written=147
-                           I/O Timings: shared read=0.049 write=0.339
-                     ->  Parallel Seq Scan on orders_part_month_1992_12 orders_part_month_12 (actual time=4.077..4.077 rows=0.00 loops=1)
+                           Buffers: shared hit=165 read=183 written=63
+                           I/O Timings: shared read=0.051 write=0.129
+                     ->  Parallel Seq Scan on orders_part_month_1992_12 orders_part_month_12 (actual time=3.537..3.537 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19439
-                           Buffers: shared hit=148 read=200 written=164
-                           I/O Timings: shared read=0.078 write=0.351
-                     ->  Parallel Seq Scan on orders_part_month_1998_05 orders_part_month_77 (actual time=4.144..4.144 rows=0.00 loops=1)
+                           Buffers: shared hit=154 read=194 written=75
+                           I/O Timings: shared read=0.064 write=0.162
+                     ->  Parallel Seq Scan on orders_part_month_1998_05 orders_part_month_77 (actual time=3.559..3.559 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19432
-                           Buffers: shared hit=148 read=200 written=182
-                           I/O Timings: shared read=0.081 write=0.350
-                     ->  Parallel Seq Scan on orders_part_month_1997_07 orders_part_month_67 (actual time=3.422..3.422 rows=0.00 loops=1)
+                           Buffers: shared hit=175 read=173 written=92
+                           I/O Timings: shared read=0.043 write=0.219
+                     ->  Parallel Seq Scan on orders_part_month_1997_07 orders_part_month_67 (actual time=4.006..4.006 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19431
-                           Buffers: shared hit=148 read=200 written=54
-                           I/O Timings: shared read=0.047 write=0.129
-                     ->  Parallel Seq Scan on orders_part_month_1994_08 orders_part_month_32 (actual time=3.721..3.721 rows=0.00 loops=1)
+                           Buffers: shared hit=148 read=200 written=107
+                           I/O Timings: shared read=0.049 write=0.237
+                     ->  Parallel Seq Scan on orders_part_month_1994_08 orders_part_month_32 (actual time=3.920..3.921 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19422
-                           Buffers: shared hit=148 read=200 written=132
-                           I/O Timings: shared read=0.059 write=0.286
-                     ->  Parallel Seq Scan on orders_part_month_1994_12 orders_part_month_36 (actual time=3.747..3.748 rows=0.00 loops=1)
+                           Buffers: shared hit=148 read=200 written=95
+                           I/O Timings: shared read=0.053 write=0.209
+                     ->  Parallel Seq Scan on orders_part_month_1994_12 orders_part_month_36 (actual time=3.490..3.490 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19384
-                           Buffers: shared hit=144 read=203 written=122
-                           I/O Timings: shared read=0.048 write=0.242
-                     ->  Parallel Seq Scan on orders_part_month_1998_01 orders_part_month_73 (actual time=3.699..3.699 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=202 written=71
+                           I/O Timings: shared read=0.052 write=0.160
+                     ->  Parallel Seq Scan on orders_part_month_1998_01 orders_part_month_73 (actual time=3.647..3.647 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19380
-                           Buffers: shared hit=144 read=203 written=47
-                           I/O Timings: shared read=0.055 write=0.114
-                     ->  Parallel Seq Scan on orders_part_month_1992_03 orders_part_month_3 (actual time=3.066..3.066 rows=0.00 loops=1)
+                           Buffers: shared hit=144 read=203 written=80
+                           I/O Timings: shared read=0.041 write=0.194
+                     ->  Parallel Seq Scan on orders_part_month_1992_03 orders_part_month_3 (actual time=3.125..3.125 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19353
-                           Buffers: shared hit=146 read=201
-                           I/O Timings: shared read=0.062
-                     ->  Parallel Seq Scan on orders_part_month_1998_07 orders_part_month_79 (actual time=3.122..3.122 rows=0.00 loops=1)
+                           Buffers: shared hit=146 read=201 written=11
+                           I/O Timings: shared read=0.068 write=0.023
+                     ->  Parallel Seq Scan on orders_part_month_1998_07 orders_part_month_79 (actual time=3.278..3.278 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19373
-                           Buffers: shared hit=145 read=201
-                           I/O Timings: shared read=0.053
-                     ->  Parallel Seq Scan on orders_part_month_1995_05 orders_part_month_41 (actual time=3.097..3.097 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=201 written=18
+                           I/O Timings: shared read=0.048 write=0.045
+                     ->  Parallel Seq Scan on orders_part_month_1995_05 orders_part_month_41 (actual time=3.194..3.194 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19342
-                           Buffers: shared hit=145 read=201
-                           I/O Timings: shared read=0.071
-                     ->  Parallel Seq Scan on orders_part_month_1997_10 orders_part_month_70 (actual time=3.156..3.156 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=201 written=18
+                           I/O Timings: shared read=0.062 write=0.056
+                     ->  Parallel Seq Scan on orders_part_month_1997_10 orders_part_month_70 (actual time=3.179..3.179 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19337
-                           Buffers: shared hit=149 read=197
-                           I/O Timings: shared read=0.045
-                     ->  Parallel Seq Scan on orders_part_month_1992_01 orders_part_month_1 (actual time=3.200..3.200 rows=0.00 loops=1)
+                           Buffers: shared hit=149 read=197 written=7
+                           I/O Timings: shared read=0.064 write=0.019
+                     ->  Parallel Seq Scan on orders_part_month_1992_01 orders_part_month_1 (actual time=3.600..3.600 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19330
-                           Buffers: shared hit=146 read=200 written=1
-                           I/O Timings: shared read=0.061 write=0.014
-                     ->  Parallel Seq Scan on orders_part_month_1997_08 orders_part_month_68 (actual time=3.124..3.125 rows=0.00 loops=1)
+                           Buffers: shared hit=146 read=200 written=6
+                           I/O Timings: shared read=0.069 write=0.023
+                     ->  Parallel Seq Scan on orders_part_month_1997_08 orders_part_month_68 (actual time=3.560..3.560 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19330
-                           Buffers: shared hit=145 read=201 written=2
-                           I/O Timings: shared read=0.056 write=0.021
-                     ->  Parallel Seq Scan on orders_part_month_1993_07 orders_part_month_19 (actual time=3.109..3.110 rows=0.00 loops=1)
+                           Buffers: shared hit=144 read=202 written=10
+                           I/O Timings: shared read=0.068 write=0.048
+                     ->  Parallel Seq Scan on orders_part_month_1993_07 orders_part_month_19 (actual time=3.081..3.082 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19319
-                           Buffers: shared hit=146 read=200
-                           I/O Timings: shared read=0.064
-                     ->  Parallel Seq Scan on orders_part_month_1995_03 orders_part_month_39 (actual time=0.022..3.569 rows=19313.00 loops=1)
+                           Buffers: shared hit=145 read=201
+                           I/O Timings: shared read=0.070
+                     ->  Parallel Seq Scan on orders_part_month_1995_03 orders_part_month_39 (actual time=0.018..3.609 rows=19313.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                           Buffers: shared hit=144 read=202
-                           I/O Timings: shared read=0.043
-                     ->  Parallel Seq Scan on orders_part_month_1996_10 orders_part_month_58 (actual time=3.114..3.114 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=201 written=1
+                           I/O Timings: shared read=0.060 write=0.007
+                     ->  Parallel Seq Scan on orders_part_month_1996_10 orders_part_month_58 (actual time=3.064..3.064 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19308
-                           Buffers: shared hit=146 read=200 written=2
-                           I/O Timings: shared read=0.062 write=0.018
-                     ->  Parallel Seq Scan on orders_part_month_1993_01 orders_part_month_13 (actual time=3.533..3.533 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=201
+                           I/O Timings: shared read=0.047
+                     ->  Parallel Seq Scan on orders_part_month_1993_01 orders_part_month_13 (actual time=3.147..3.147 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19318
-                           Buffers: shared hit=145 read=200 written=13
-                           I/O Timings: shared read=0.042 write=0.059
-                     ->  Parallel Seq Scan on orders_part_month_1996_12 orders_part_month_60 (actual time=3.628..3.628 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=200
+                           I/O Timings: shared read=0.068
+                     ->  Parallel Seq Scan on orders_part_month_1996_12 orders_part_month_60 (actual time=3.250..3.250 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19284
-                           Buffers: shared hit=144 read=201 written=24
-                           I/O Timings: shared read=0.069 write=0.099
-                     ->  Parallel Seq Scan on orders_part_month_1994_07 orders_part_month_31 (actual time=3.495..3.495 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=200 written=17
+                           I/O Timings: shared read=0.073 write=0.066
+                     ->  Parallel Seq Scan on orders_part_month_1994_07 orders_part_month_31 (actual time=3.117..3.117 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19281
-                           Buffers: shared hit=145 read=200
-                           I/O Timings: shared read=0.071
-                     ->  Parallel Seq Scan on orders_part_month_1992_10 orders_part_month_10 (actual time=3.124..3.124 rows=0.00 loops=1)
+                           Buffers: shared hit=146 read=199 written=2
+                           I/O Timings: shared read=0.069 write=0.012
+                     ->  Parallel Seq Scan on orders_part_month_1992_10 orders_part_month_10 (actual time=3.565..3.565 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19272
-                           Buffers: shared hit=146 read=199
-                           I/O Timings: shared read=0.046
-                     ->  Parallel Seq Scan on orders_part_month_1992_07 orders_part_month_7 (actual time=3.578..3.578 rows=0.00 loops=1)
+                           Buffers: shared hit=146 read=199 written=20
+                           I/O Timings: shared read=0.050 write=0.098
+                     ->  Parallel Seq Scan on orders_part_month_1992_07 orders_part_month_7 (actual time=3.139..3.139 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19261
-                           Buffers: shared hit=131 read=214 written=134
-                           I/O Timings: shared read=0.070 write=0.286
-                     ->  Parallel Seq Scan on orders_part_month_1994_05 orders_part_month_29 (actual time=3.543..3.543 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=202 written=1
+                           I/O Timings: shared read=0.063 write=0.011
+                     ->  Parallel Seq Scan on orders_part_month_1994_05 orders_part_month_29 (actual time=3.299..3.299 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19259
-                           Buffers: shared hit=132 read=213 written=160
-                           I/O Timings: shared read=0.043 write=0.294
-                     ->  Parallel Seq Scan on orders_part_month_1993_03 orders_part_month_15 (actual time=3.601..3.601 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=202 written=43
+                           I/O Timings: shared read=0.091 write=0.183
+                     ->  Parallel Seq Scan on orders_part_month_1993_03 orders_part_month_15 (actual time=3.150..3.150 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19255
-                           Buffers: shared hit=124 read=221 written=134
-                           I/O Timings: shared read=0.055 write=0.311
-                     ->  Parallel Seq Scan on orders_part_month_1993_10 orders_part_month_22 (actual time=3.596..3.596 rows=0.00 loops=1)
+                           Buffers: shared hit=147 read=198 written=29
+                           I/O Timings: shared read=0.050 write=0.101
+                     ->  Parallel Seq Scan on orders_part_month_1993_10 orders_part_month_22 (actual time=2.989..2.989 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19239
-                           Buffers: shared hit=119 read=225 written=143
-                           I/O Timings: shared read=0.067 write=0.316
-                     ->  Parallel Seq Scan on orders_part_month_1996_01 orders_part_month_49 (actual time=4.118..4.119 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=201
+                           I/O Timings: shared read=0.050
+                     ->  Parallel Seq Scan on orders_part_month_1996_01 orders_part_month_49 (actual time=3.095..3.095 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19217
-                           Buffers: shared hit=89 read=255 written=255
-                           I/O Timings: shared read=0.064 write=0.524
-                     ->  Parallel Seq Scan on orders_part_month_1995_12 orders_part_month_48 (actual time=4.017..4.018 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=201
+                           I/O Timings: shared read=0.047
+                     ->  Parallel Seq Scan on orders_part_month_1995_12 orders_part_month_48 (actual time=3.116..3.116 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19216
-                           Buffers: shared hit=88 read=256 written=256
-                           I/O Timings: shared read=0.051 write=0.522
-                     ->  Parallel Seq Scan on orders_part_month_1993_08 orders_part_month_20 (actual time=4.110..4.110 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=201 written=13
+                           I/O Timings: shared read=0.049 write=0.057
+                     ->  Parallel Seq Scan on orders_part_month_1993_08 orders_part_month_20 (actual time=3.018..3.018 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19206
-                           Buffers: shared hit=49 read=295 written=290
-                           I/O Timings: shared read=0.058 write=0.611
-                     ->  Parallel Seq Scan on orders_part_month_1992_05 orders_part_month_5 (actual time=4.126..4.126 rows=0.00 loops=1)
+                           Buffers: shared hit=143 read=201 written=1
+                           I/O Timings: shared read=0.069 write=0.006
+                     ->  Parallel Seq Scan on orders_part_month_1992_05 orders_part_month_5 (actual time=3.002..3.002 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19197
-                           Buffers: shared hit=48 read=295 written=291
-                           I/O Timings: shared read=0.065 write=0.617
-                     ->  Parallel Seq Scan on orders_part_month_1996_07 orders_part_month_55 (actual time=4.223..4.223 rows=0.00 loops=1)
+                           Buffers: shared hit=144 read=199 written=1
+                           I/O Timings: shared read=0.052 write=0.005
+                     ->  Parallel Seq Scan on orders_part_month_1996_07 orders_part_month_55 (actual time=3.637..3.637 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19196
-                           Buffers: shared read=343 written=299
-                           I/O Timings: shared read=0.049 write=0.702
-                     ->  Parallel Seq Scan on orders_part_month_1993_12 orders_part_month_24 (actual time=4.199..4.199 rows=0.00 loops=1)
+                           Buffers: shared hit=123 read=220 written=169
+                           I/O Timings: shared read=0.071 write=0.321
+                     ->  Parallel Seq Scan on orders_part_month_1993_12 orders_part_month_24 (actual time=4.488..4.489 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19170
-                           Buffers: shared read=343 written=297
-                           I/O Timings: shared read=0.047 write=0.673
-                     ->  Parallel Seq Scan on orders_part_month_1996_05 orders_part_month_53 (actual time=3.079..3.080 rows=0.00 loops=1)
+                           Buffers: shared hit=111 read=232 written=231
+                           I/O Timings: shared read=0.060 write=0.403
+                     ->  Parallel Seq Scan on orders_part_month_1996_05 orders_part_month_53 (actual time=6.641..6.641 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19162
-                           Buffers: shared read=343
-                           I/O Timings: shared read=0.049
-                     ->  Parallel Seq Scan on orders_part_month_1997_01 orders_part_month_61 (actual time=3.109..3.109 rows=0.00 loops=1)
+                           Buffers: shared hit=73 read=270 written=270
+                           I/O Timings: shared read=0.053 write=2.288
+                     ->  Parallel Seq Scan on orders_part_month_1997_01 orders_part_month_61 (actual time=9.165..9.165 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19148
-                           Buffers: shared read=343
-                           I/O Timings: shared read=0.057
-                     ->  Parallel Seq Scan on orders_part_month_1996_03 orders_part_month_51 (actual time=3.012..3.012 rows=0.00 loops=1)
+                           Buffers: shared hit=37 read=306 written=305
+                           I/O Timings: shared read=0.164 write=2.099
+                     ->  Parallel Seq Scan on orders_part_month_1996_03 orders_part_month_51 (actual time=4.668..4.668 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19102
-                           Buffers: shared read=341
-                           I/O Timings: shared read=0.076
-                     ->  Parallel Seq Scan on orders_part_month_1992_08 orders_part_month_8 (actual time=3.005..3.005 rows=0.00 loops=1)
+                           Buffers: shared hit=27 read=314 written=314
+                           I/O Timings: shared read=0.055 write=0.732
+                     ->  Parallel Seq Scan on orders_part_month_1992_08 orders_part_month_8 (actual time=4.127..4.128 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19059
-                           Buffers: shared read=341
-                           I/O Timings: shared read=0.062
-                     ->  Parallel Seq Scan on orders_part_month_1997_03 orders_part_month_63 (actual time=2.941..2.942 rows=0.00 loops=1)
+                           Buffers: shared hit=1 read=340 written=127
+                           I/O Timings: shared read=0.042 write=0.301
+                     ->  Parallel Seq Scan on orders_part_month_1997_03 orders_part_month_63 (actual time=6.527..6.527 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19052
-                           Buffers: shared read=341
-                           I/O Timings: shared read=0.059
-                     ->  Parallel Seq Scan on orders_part_month_1993_05 orders_part_month_17 (actual time=2.952..2.952 rows=0.00 loops=1)
+                           Buffers: shared read=341 written=60
+                           I/O Timings: shared read=0.052 write=0.206
+                     ->  Parallel Seq Scan on orders_part_month_1993_05 orders_part_month_17 (actual time=3.480..3.481 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19019
                            Buffers: shared read=340
-                           I/O Timings: shared read=0.050
-                     ->  Parallel Seq Scan on orders_part_month_1994_10 orders_part_month_34 (actual time=5.575..5.575 rows=0.00 loops=1)
+                           I/O Timings: shared read=0.039
+                     ->  Parallel Seq Scan on orders_part_month_1994_10 orders_part_month_34 (actual time=6.509..6.509 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 19008
-                           Buffers: shared read=340 written=278
-                           I/O Timings: shared read=0.072 write=0.646
-                     ->  Parallel Seq Scan on orders_part_month_1997_06 orders_part_month_66 (actual time=5.502..5.502 rows=0.00 loops=1)
+                           Buffers: shared read=340 written=44
+                           I/O Timings: shared read=0.053 write=0.182
+                     ->  Parallel Seq Scan on orders_part_month_1997_06 orders_part_month_66 (actual time=3.699..3.699 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18951
-                           Buffers: shared read=339 written=268
-                           I/O Timings: shared read=0.061 write=0.623
-                     ->  Parallel Seq Scan on orders_part_month_1996_11 orders_part_month_59 (actual time=4.200..4.200 rows=0.00 loops=1)
+                           Buffers: shared read=339 written=51
+                           I/O Timings: shared read=0.036 write=0.177
+                     ->  Parallel Seq Scan on orders_part_month_1996_11 orders_part_month_59 (actual time=4.061..4.061 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18923
-                           Buffers: shared read=338 written=337
-                           I/O Timings: shared read=0.075 write=0.608
-                     ->  Parallel Seq Scan on orders_part_month_1996_06 orders_part_month_54 (actual time=4.171..4.171 rows=0.00 loops=1)
+                           Buffers: shared read=338 written=64
+                           I/O Timings: shared read=0.058 write=0.226
+                     ->  Parallel Seq Scan on orders_part_month_1996_06 orders_part_month_54 (actual time=7.372..7.372 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18912
-                           Buffers: shared read=338 written=338
-                           I/O Timings: shared read=0.074 write=0.595
-                     ->  Parallel Seq Scan on orders_part_month_1995_04 orders_part_month_40 (actual time=1.344..1.344 rows=0.00 loops=3)
+                           Buffers: shared read=338 written=253
+                           I/O Timings: shared read=0.063 write=0.629
+                     ->  Parallel Seq Scan on orders_part_month_1995_04 orders_part_month_40 (actual time=4.742..4.742 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                           Rows Removed by Filter: 6300
-                           Buffers: shared read=338 written=338
-                           I/O Timings: shared read=0.073 write=0.523
-                     ->  Parallel Seq Scan on orders_part_month_1995_06 orders_part_month_42 (actual time=4.407..4.407 rows=0.00 loops=1)
+                           Rows Removed by Filter: 18901
+                           Buffers: shared read=338 written=328
+                           I/O Timings: shared read=0.050 write=0.608
+                     ->  Parallel Seq Scan on orders_part_month_1995_06 orders_part_month_42 (actual time=2.227..2.227 rows=0.00 loops=3)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
-                           Rows Removed by Filter: 18874
-                           Buffers: shared read=337 written=266
-                           I/O Timings: shared read=0.075 write=0.508
-                     ->  Parallel Seq Scan on orders_part_month_1997_04 orders_part_month_64 (actual time=3.807..3.807 rows=0.00 loops=1)
+                           Rows Removed by Filter: 6291
+                           Buffers: shared read=337 written=337
+                           I/O Timings: shared read=0.156 write=0.731
+                     ->  Parallel Seq Scan on orders_part_month_1997_04 orders_part_month_64 (actual time=6.901..6.901 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18864
-                           Buffers: shared read=337 written=142
-                           I/O Timings: shared read=0.078 write=0.360
-                     ->  Parallel Seq Scan on orders_part_month_1996_09 orders_part_month_57 (actual time=3.029..3.029 rows=0.00 loops=1)
+                           Buffers: shared read=337 written=162
+                           I/O Timings: shared read=0.086 write=0.558
+                     ->  Parallel Seq Scan on orders_part_month_1996_09 orders_part_month_57 (actual time=6.145..6.145 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18848
-                           Buffers: shared read=337 written=1
-                           I/O Timings: shared read=0.052 write=0.013
-                     ->  Parallel Seq Scan on orders_part_month_1994_11 orders_part_month_35 (actual time=3.108..3.108 rows=0.00 loops=1)
+                           Buffers: shared read=337 written=6
+                           I/O Timings: shared read=0.037 write=0.022
+                     ->  Parallel Seq Scan on orders_part_month_1994_11 orders_part_month_35 (actual time=6.987..6.988 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18827
-                           Buffers: shared read=337
-                           I/O Timings: shared read=0.069
-                     ->  Parallel Seq Scan on orders_part_month_1994_06 orders_part_month_30 (actual time=3.127..3.127 rows=0.00 loops=1)
+                           Buffers: shared read=337 written=178
+                           I/O Timings: shared read=0.042 write=0.551
+                     ->  Parallel Seq Scan on orders_part_month_1994_06 orders_part_month_30 (actual time=9.219..9.219 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18771
-                           Buffers: shared read=336 written=32
-                           I/O Timings: shared read=0.051 write=0.078
-                     ->  Parallel Seq Scan on orders_part_month_1993_06 orders_part_month_18 (actual time=4.071..4.071 rows=0.00 loops=1)
+                           Buffers: shared hit=52 read=284 written=284
+                           I/O Timings: shared read=0.058 write=2.695
+                     ->  Parallel Seq Scan on orders_part_month_1993_06 orders_part_month_18 (actual time=3.664..3.664 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18755
-                           Buffers: shared hit=11 read=325 written=313
-                           I/O Timings: shared read=0.048 write=0.665
-                     ->  Parallel Seq Scan on orders_part_month_1995_09 orders_part_month_45 (actual time=3.981..3.981 rows=0.00 loops=1)
+                           Buffers: shared hit=112 read=224 written=222
+                           I/O Timings: shared read=0.073 write=0.414
+                     ->  Parallel Seq Scan on orders_part_month_1995_09 orders_part_month_45 (actual time=2.906..2.906 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18746
-                           Buffers: shared hit=56 read=279 written=274
-                           I/O Timings: shared read=0.046 write=0.562
-                     ->  Parallel Seq Scan on orders_part_month_1996_04 orders_part_month_52 (actual time=3.775..3.775 rows=0.00 loops=1)
+                           Buffers: shared hit=140 read=195 written=3
+                           I/O Timings: shared read=0.054 write=0.014
+                     ->  Parallel Seq Scan on orders_part_month_1996_04 orders_part_month_52 (actual time=2.863..2.863 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18701
-                           Buffers: shared hit=92 read=243 written=243
-                           I/O Timings: shared read=0.062 write=0.414
-                     ->  Parallel Seq Scan on orders_part_month_1993_09 orders_part_month_21 (actual time=3.556..3.556 rows=0.00 loops=1)
+                           Buffers: shared hit=142 read=193
+                           I/O Timings: shared read=0.046
+                     ->  Parallel Seq Scan on orders_part_month_1993_09 orders_part_month_21 (actual time=2.900..2.900 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18693
-                           Buffers: shared hit=120 read=215 written=160
-                           I/O Timings: shared read=0.045 write=0.312
-                     ->  Parallel Seq Scan on orders_part_month_1998_04 orders_part_month_76 (actual time=3.264..3.264 rows=0.00 loops=1)
+                           Buffers: shared hit=141 read=194
+                           I/O Timings: shared read=0.046
+                     ->  Parallel Seq Scan on orders_part_month_1998_04 orders_part_month_76 (actual time=3.036..3.036 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18677
-                           Buffers: shared hit=130 read=205 written=67
-                           I/O Timings: shared read=0.065 write=0.156
-                     ->  Parallel Seq Scan on orders_part_month_1994_09 orders_part_month_33 (actual time=3.006..3.006 rows=0.00 loops=1)
+                           Buffers: shared hit=139 read=196 written=26
+                           I/O Timings: shared read=0.048 write=0.107
+                     ->  Parallel Seq Scan on orders_part_month_1994_09 orders_part_month_33 (actual time=3.349..3.349 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18681
-                           Buffers: shared hit=140 read=194
-                           I/O Timings: shared read=0.047
-                     ->  Parallel Seq Scan on orders_part_month_1993_04 orders_part_month_16 (actual time=3.285..3.285 rows=0.00 loops=1)
+                           Buffers: shared hit=140 read=194 written=7
+                           I/O Timings: shared read=0.064 write=0.028
+                     ->  Parallel Seq Scan on orders_part_month_1993_04 orders_part_month_16 (actual time=2.954..2.955 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18660
-                           Buffers: shared hit=140 read=194 written=33
-                           I/O Timings: shared read=0.071 write=0.123
-                     ->  Parallel Seq Scan on orders_part_month_1993_11 orders_part_month_23 (actual time=3.215..3.215 rows=0.00 loops=1)
+                           Buffers: shared hit=141 read=193 written=14
+                           I/O Timings: shared read=0.051 write=0.064
+                     ->  Parallel Seq Scan on orders_part_month_1993_11 orders_part_month_23 (actual time=2.917..2.917 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18660
                            Buffers: shared hit=141 read=193
-                           I/O Timings: shared read=0.048
-                     ->  Parallel Seq Scan on orders_part_month_1992_06 orders_part_month_6 (actual time=2.902..2.902 rows=0.00 loops=1)
+                           I/O Timings: shared read=0.060
+                     ->  Parallel Seq Scan on orders_part_month_1992_06 orders_part_month_6 (actual time=2.996..2.996 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18640
-                           Buffers: shared hit=141 read=193 written=1
-                           I/O Timings: shared read=0.064 write=0.007
-                     ->  Parallel Seq Scan on orders_part_month_1995_11 orders_part_month_47 (actual time=2.876..2.876 rows=0.00 loops=1)
+                           Buffers: shared hit=141 read=193
+                           I/O Timings: shared read=0.155
+                     ->  Parallel Seq Scan on orders_part_month_1995_11 orders_part_month_47 (actual time=3.452..3.452 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18619
                            Buffers: shared hit=139 read=194
-                           I/O Timings: shared read=0.049
-                     ->  Parallel Seq Scan on orders_part_month_1994_04 orders_part_month_28 (actual time=2.915..2.915 rows=0.00 loops=1)
+                           I/O Timings: shared read=0.220
+                     ->  Parallel Seq Scan on orders_part_month_1994_04 orders_part_month_28 (actual time=2.852..2.852 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18615
-                           Buffers: shared hit=141 read=192
-                           I/O Timings: shared read=0.073
-                     ->  Parallel Seq Scan on orders_part_month_1992_04 orders_part_month_4 (actual time=2.908..2.908 rows=0.00 loops=1)
+                           Buffers: shared hit=142 read=191 written=3
+                           I/O Timings: shared read=0.052 write=0.009
+                     ->  Parallel Seq Scan on orders_part_month_1992_04 orders_part_month_4 (actual time=2.955..2.955 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18600
-                           Buffers: shared hit=139 read=194
-                           I/O Timings: shared read=0.071
-                     ->  Parallel Seq Scan on orders_part_month_1998_06 orders_part_month_78 (actual time=2.928..2.928 rows=0.00 loops=1)
+                           Buffers: shared hit=139 read=194 written=18
+                           I/O Timings: shared read=0.055 write=0.035
+                     ->  Parallel Seq Scan on orders_part_month_1998_06 orders_part_month_78 (actual time=2.897..2.897 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18590
-                           Buffers: shared hit=140 read=193 written=12
-                           I/O Timings: shared read=0.065 write=0.033
-                     ->  Parallel Seq Scan on orders_part_month_1997_09 orders_part_month_69 (actual time=3.408..3.408 rows=0.00 loops=1)
+                           Buffers: shared hit=141 read=192 written=8
+                           I/O Timings: shared read=0.044 write=0.026
+                     ->  Parallel Seq Scan on orders_part_month_1997_09 orders_part_month_69 (actual time=2.998..2.998 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18598
-                           Buffers: shared hit=141 read=191 written=151
-                           I/O Timings: shared read=0.055 write=0.295
-                     ->  Parallel Seq Scan on orders_part_month_1997_11 orders_part_month_71 (actual time=2.951..2.951 rows=0.00 loops=1)
+                           Buffers: shared hit=142 read=190 written=29
+                           I/O Timings: shared read=0.043 write=0.053
+                     ->  Parallel Seq Scan on orders_part_month_1997_11 orders_part_month_71 (actual time=3.246..3.246 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18519
-                           Buffers: shared hit=143 read=188 written=13
-                           I/O Timings: shared read=0.046 write=0.027
-                     ->  Parallel Seq Scan on orders_part_month_1992_09 orders_part_month_9 (actual time=3.392..3.392 rows=0.00 loops=1)
+                           Buffers: shared hit=145 read=186 written=86
+                           I/O Timings: shared read=0.053 write=0.199
+                     ->  Parallel Seq Scan on orders_part_month_1992_09 orders_part_month_9 (actual time=3.186..3.186 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18457
-                           Buffers: shared hit=148 read=182 written=153
-                           I/O Timings: shared read=0.023 write=0.313
-                     ->  Parallel Seq Scan on orders_part_month_1992_11 orders_part_month_11 (actual time=3.411..3.412 rows=0.00 loops=1)
+                           Buffers: shared hit=150 read=180 written=82
+                           I/O Timings: shared read=0.063 write=0.168
+                     ->  Parallel Seq Scan on orders_part_month_1992_11 orders_part_month_11 (actual time=3.150..3.150 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18423
-                           Buffers: shared hit=155 read=175 written=138
-                           I/O Timings: shared read=0.054 write=0.301
-                     ->  Parallel Seq Scan on orders_part_month_1996_02 orders_part_month_50 (actual time=3.257..3.257 rows=0.00 loops=1)
+                           Buffers: shared hit=157 read=173 written=63
+                           I/O Timings: shared read=0.070 write=0.144
+                     ->  Parallel Seq Scan on orders_part_month_1996_02 orders_part_month_50 (actual time=2.871..2.871 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18249
-                           Buffers: shared hit=164 read=163 written=114
-                           I/O Timings: shared read=0.058 write=0.268
-                     ->  Parallel Seq Scan on orders_part_month_1992_02 orders_part_month_2 (actual time=3.187..3.187 rows=0.00 loops=1)
+                           Buffers: shared hit=162 read=165 written=26
+                           I/O Timings: shared read=0.048 write=0.058
+                     ->  Parallel Seq Scan on orders_part_month_1992_02 orders_part_month_2 (actual time=2.757..2.757 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 18058
-                           Buffers: shared hit=163 read=161 written=103
-                           I/O Timings: shared read=0.099 write=0.222
-                     ->  Parallel Seq Scan on orders_part_month_1995_02 orders_part_month_38 (actual time=2.992..2.992 rows=0.00 loops=1)
+                           Buffers: shared hit=166 read=158 written=3
+                           I/O Timings: shared read=0.048 write=0.007
+                     ->  Parallel Seq Scan on orders_part_month_1995_02 orders_part_month_38 (actual time=3.188..3.188 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 17721
-                           Buffers: shared hit=168 read=149 written=77
-                           I/O Timings: shared read=0.043 write=0.172
-                     ->  Parallel Seq Scan on orders_part_month_1997_02 orders_part_month_62 (actual time=2.928..2.928 rows=0.00 loops=1)
+                           Buffers: shared hit=160 read=157 written=157
+                           I/O Timings: shared read=0.039 write=0.273
+                     ->  Parallel Seq Scan on orders_part_month_1997_02 orders_part_month_62 (actual time=3.133..3.133 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 17584
-                           Buffers: shared hit=174 read=141 written=51
-                           I/O Timings: shared read=0.059 write=0.124
-                     ->  Parallel Seq Scan on orders_part_month_1998_02 orders_part_month_74 (actual time=2.847..2.847 rows=0.00 loops=1)
+                           Buffers: shared hit=182 read=133 written=133
+                           I/O Timings: shared read=0.062 write=0.248
+                     ->  Parallel Seq Scan on orders_part_month_1998_02 orders_part_month_74 (actual time=3.380..3.380 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 17510
-                           Buffers: shared hit=177 read=136 written=23
-                           I/O Timings: shared read=0.063 write=0.098
-                     ->  Parallel Seq Scan on orders_part_month_1993_02 orders_part_month_14 (actual time=2.701..2.701 rows=0.00 loops=1)
+                           Buffers: shared hit=178 read=135 written=57
+                           I/O Timings: shared read=0.188 write=0.226
+                     ->  Parallel Seq Scan on orders_part_month_1993_02 orders_part_month_14 (actual time=2.858..2.858 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 17351
-                           Buffers: shared hit=179 read=132
-                           I/O Timings: shared read=0.077
-                     ->  Parallel Seq Scan on orders_part_month_1994_02 orders_part_month_26 (actual time=2.823..2.823 rows=0.00 loops=1)
+                           Buffers: shared hit=176 read=135
+                           I/O Timings: shared read=0.249
+                     ->  Parallel Seq Scan on orders_part_month_1994_02 orders_part_month_26 (actual time=2.858..2.858 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 17301
-                           Buffers: shared hit=181 read=128
-                           I/O Timings: shared read=0.192
-                     ->  Parallel Seq Scan on orders_part_month_1998_08 orders_part_month_80 (actual time=0.172..0.172 rows=0.00 loops=1)
+                           Buffers: shared hit=177 read=132
+                           I/O Timings: shared read=0.228
+                     ->  Parallel Seq Scan on orders_part_month_1998_08 orders_part_month_80 (actual time=0.217..0.217 rows=0.00 loops=1)
                            Filter: (date_trunc('month'::text, (o_orderdate)::timestamp with time zone) = '1995-03-01'::date)
                            Rows Removed by Filter: 1199
                            Buffers: shared hit=22
  Planning:
-   Buffers: shared hit=849
- Planning Time: 2.720 ms
- Execution Time: 101.589 ms
+   Buffers: shared hit=850
+ Planning Time: 2.585 ms
+ Execution Time: 110.813 ms
 (424 rows)
 
-Time: 105.347 ms
+Time: 114.479 ms
 === 3) Rewrite function as range: pruning returns
                                                                        QUERY PLAN                                                                       
 --------------------------------------------------------------------------------------------------------------------------------------------------------
- Aggregate  (cost=683.98..683.99 rows=1 width=8) (actual time=2.714..2.714 rows=1.00 loops=1)
-   Buffers: shared hit=143 read=203 written=203
-   I/O Timings: shared read=0.062 write=0.392
-   ->  Seq Scan on orders_part_month_1995_03 orders_part_month  (cost=0.00..635.69 rows=19313 width=0) (actual time=0.053..2.146 rows=19313.00 loops=1)
+ Aggregate  (cost=683.98..683.99 rows=1 width=8) (actual time=2.777..2.777 rows=1.00 loops=1)
+   Buffers: shared hit=144 read=202 written=202
+   I/O Timings: shared read=0.073 write=0.455
+   ->  Seq Scan on orders_part_month_1995_03 orders_part_month  (cost=0.00..635.69 rows=19313 width=0) (actual time=0.061..2.232 rows=19313.00 loops=1)
          Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
-         Buffers: shared hit=143 read=203 written=203
-         I/O Timings: shared read=0.062 write=0.392
- Planning Time: 0.063 ms
- Execution Time: 2.724 ms
+         Buffers: shared hit=144 read=202 written=202
+         I/O Timings: shared read=0.073 write=0.455
+ Planning Time: 0.064 ms
+ Execution Time: 2.788 ms
 (9 rows)
 
-Time: 2.934 ms
+Time: 3.002 ms
 === 4) Prepared statement, generic plan: runtime pruning
 PREPARE
-Time: 0.047 ms
+Time: 0.084 ms
 SET
-Time: 0.022 ms
+Time: 0.073 ms
                                                                  QUERY PLAN                                                                  
 ---------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate (actual time=4.878..6.281 rows=1.00 loops=1)
+ Finalize Aggregate (actual time=5.019..6.451 rows=1.00 loops=1)
    Buffers: shared hit=346
-   ->  Gather (actual time=3.245..6.276 rows=3.00 loops=1)
+   ->  Gather (actual time=3.265..6.448 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
          Buffers: shared hit=346
-         ->  Partial Aggregate (actual time=0.892..0.892 rows=1.00 loops=3)
+         ->  Partial Aggregate (actual time=0.895..0.896 rows=1.00 loops=3)
                Buffers: shared hit=346
-               ->  Parallel Append (actual time=0.001..0.711 rows=6437.67 loops=3)
+               ->  Parallel Append (actual time=0.001..0.715 rows=6437.67 loops=3)
                      Buffers: shared hit=346
                      Subplans Removed: 83
-                     ->  Parallel Seq Scan on orders_part_month_1995_03 orders_part_month_1 (actual time=0.003..1.418 rows=19313.00 loops=1)
+                     ->  Parallel Seq Scan on orders_part_month_1995_03 orders_part_month_1 (actual time=0.004..1.425 rows=19313.00 loops=1)
                            Filter: ((o_orderdate >= $1) AND (o_orderdate < $2))
                            Buffers: shared hit=346
  Planning:
-   Buffers: shared hit=226 read=19 dirtied=18 written=19
-   I/O Timings: shared read=0.036 write=0.056
- Planning Time: 1.446 ms
- Execution Time: 6.321 ms
+   Buffers: shared hit=163 read=82 dirtied=79 written=82
+   I/O Timings: shared read=0.142 write=0.178
+ Planning Time: 1.772 ms
+ Execution Time: 6.497 ms
 (19 rows)
 
-Time: 8.021 ms
+Time: 8.522 ms
 RESET
-Time: 0.029 ms
+Time: 0.030 ms
 DEALLOCATE
-Time: 0.048 ms
+Time: 0.040 ms
 DROP TABLE
-Time: 42.990 ms
+Time: 43.278 ms

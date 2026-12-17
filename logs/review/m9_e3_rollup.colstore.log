@@ -1,10 +1,10 @@
 # file:   sql/colstore/m9_e3_rollup.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:58:20-05:00
-# commit: f723d70
+# date:   2026-12-17T13:25:07-05:00
+# commit: 69d4d28
 
-Run Time (s): real 0.001 user 0.000185 sys 0.000032
-Run Time (s): real 0.033 user 0.263795 sys 0.030835
+Run Time (s): real 0.000 user 0.000179 sys 0.000000
+Run Time (s): real 0.033 user 0.256448 sys 0.041339
 ┌───────────────────────────┐
 │           step            │
 │          varchar          │
@@ -76,7 +76,7 @@ Run Time (s): real 0.033 user 0.263795 sys 0.030835
 │ === 2) Rollup query: same answer from ~100 rows === │
 └─────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0006s │
+│ Total Time: 0.0005s │
 ╰─────────────────────╯
 ╭─ Projection ───────────────────────────────────────────────────╮
 │ Projections:                                                   │
@@ -108,7 +108,7 @@ Run Time (s): real 0.033 user 0.263795 sys 0.030835
 │ === 3) What the rollup cannot answer: per-customer breakdown === │
 └──────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0467s │
+│ Total Time: 0.0441s │
 │ Data Read:  12.8 MB │
 ╰─────────────────────╯
 ╭─ Streaming Limit ───────────────────────╮
@@ -152,5 +152,5 @@ Run Time (s): real 0.033 user 0.263795 sys 0.030835
 │ Dynamic Filters:                        │  │ Filters:                                                                 │
 │ optional: o_orderkey IN PRF(l_orderkey) │  │ (l_shipdate >= '1997-01-01'::DATE) AND (l_shipdate < '1998-01-01'::DATE) │
 │ Row Groups Scanned: 14 / 14             │  │ Row Groups Scanned: 49 / 49                                              │
-│ 266,465 rows                     40.0ms │  │ 911,395 rows                                                      50.0ms │
+│ 266,465 rows                     20.0ms │  │ 911,395 rows                                                      50.0ms │
 ╰─────────────────────────────────────────╯  ╰──────────────────────────────────────────────────────────────────────────╯

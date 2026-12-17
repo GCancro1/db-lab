@@ -1,7 +1,7 @@
 # file:   sql/colstore/m6_e4_parquet_pieces.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:57:56-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:43-05:00
+# commit: 69d4d28
 
 ┌────────────────────────┐
 │          step          │
@@ -53,7 +53,7 @@
 │ === 2) One month on one unsorted file: scans all row groups === │
 └─────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0263s │
+│ Total Time: 0.0258s │
 │ Data Read:  43.9 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────────────────────────────╮
@@ -74,7 +74,7 @@
 │ Filename(s):                                                             │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet                         │
 │ Row Groups Scanned: 49 / 49                                              │
-│ 78,025 rows                                                      260.0ms │
+│ 78,025 rows                                                      240.0ms │
 ╰──────────────────────────────────────────────────────────────────────────╯
 ┌────────────────────────────────────┐
 │                step                │
@@ -83,7 +83,7 @@
 │ === 3) Full scan: one big file === │
 └────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0142s │
+│ Total Time: 0.0144s │
 │ Data Read:  31.2 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────╮
@@ -110,7 +110,7 @@
 │ === 4) Full scan: 84 monthly files (metadata/file overhead) === │
 └─────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0225s │
+│ Total Time: 0.0263s │
 │ Data Read:  32.3 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────────────────────╮
@@ -128,5 +128,5 @@
 │ Filename(s):                                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem_hive/*/*/*.parquet, ... │
 │ Row Groups Scanned: 84 / 84                                      │
-│ 6,001,215 rows                                           230.0ms │
+│ 6,001,215 rows                                           260.0ms │
 ╰──────────────────────────────────────────────────────────────────╯

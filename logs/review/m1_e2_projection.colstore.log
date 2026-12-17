@@ -1,7 +1,7 @@
 # file:   sql/colstore/m1_e2_projection.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:56:57-05:00
-# commit: f723d70
+# date:   2026-12-17T13:23:52-05:00
+# commit: 69d4d28
 
 ┌───────────────────────────────┐
 │             step              │
@@ -10,7 +10,7 @@
 │ === 1) SELECT * : all columns │
 └───────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time:  0.163s │
+│ Total Time:  0.133s │
 │ Data Read: 205.0 MB │
 ╰─────────────────────╯
 ╭─ Table Scan ─────────────────────────────────────╮
@@ -26,7 +26,7 @@
 │ Filename(s):                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
 │ Row Groups Scanned: 49 / 49                      │
-│ 6,001,215 rows                             1.44s │
+│ 6,001,215 rows                             1.34s │
 ╰──────────────────────────────────────────────────╯
 ┌──────────────────────┐
 │         step         │
@@ -35,7 +35,7 @@
 │ === 2) Three columns │
 └──────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0246s │
+│ Total Time: 0.0245s │
 │ Data Read:  50.1 MB │
 ╰─────────────────────╯
 ╭─ Projection ─────────────────────────────────────╮
@@ -51,7 +51,7 @@
 │ Filename(s):                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
 │ Row Groups Scanned: 49 / 49                      │
-│ 6,001,215 rows                           240.0ms │
+│ 6,001,215 rows                           250.0ms │
 ╰──────────────────────────────────────────────────╯
 ┌────────────────────┐
 │        step        │
@@ -60,7 +60,7 @@
 │ === 3) Two columns │
 └────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0146s │
+│ Total Time: 0.0148s │
 │ Data Read:  34.2 MB │
 ╰─────────────────────╯
 ╭─ Table Scan ─────────────────────────────────────╮

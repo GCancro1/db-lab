@@ -1,7 +1,7 @@
 # file:   sql/colstore/m1_e3_count.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:56:57-05:00
-# commit: f723d70
+# date:   2026-12-17T13:23:52-05:00
+# commit: 69d4d28
 
 ┌────────────────────────────┐
 │            step            │
@@ -30,7 +30,7 @@
 │ === 3) sum(l_extendedprice) on Parquet │
 └────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0207s │
+│ Total Time: 0.0213s │
 │ Data Read:  31.2 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────╮

@@ -1,38 +1,37 @@
 # file:   sql/rowstore/m1_e1_aggregate_scan.sql
 # engine: psql-file  (SF=1)
-# date:   2026-12-17T12:56:55-05:00
-# commit: f723d70
+# date:   2026-12-17T13:23:50-05:00
+# commit: 69d4d28
 
 Timing is on.
 SET
-Time: 0.057 ms
+Time: 0.073 ms
                                                                    QUERY PLAN                                                                   
 ------------------------------------------------------------------------------------------------------------------------------------------------
- Finalize Aggregate  (cost=156235.60..156235.61 rows=1 width=32) (actual time=155.948..160.422 rows=1.00 loops=1)
-   Buffers: shared hit=640 read=116424
-   I/O Timings: shared read=2.740
-   ->  Gather  (cost=156235.38..156235.59 rows=2 width=32) (actual time=155.845..160.407 rows=3.00 loops=1)
+ Finalize Aggregate  (cost=157717.43..157717.44 rows=1 width=32) (actual time=166.810..171.461 rows=1.00 loops=1)
+   Buffers: shared hit=2474 read=116034
+   I/O Timings: shared read=2.569
+   ->  Gather  (cost=157717.21..157717.42 rows=2 width=32) (actual time=166.702..171.446 rows=3.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=640 read=116424
-         I/O Timings: shared read=2.740
-         ->  Partial Aggregate  (cost=155235.38..155235.39 rows=1 width=32) (actual time=145.169..145.170 rows=1.00 loops=3)
-               Buffers: shared hit=640 read=116424
-               I/O Timings: shared read=2.740
-               ->  Parallel Seq Scan on lineitem  (cost=0.00..154550.97 rows=91254 width=12) (actual time=4.834..131.154 rows=75084.33 loops=3)
+         Buffers: shared hit=2474 read=116034
+         I/O Timings: shared read=2.569
+         ->  Partial Aggregate  (cost=156717.21..156717.22 rows=1 width=32) (actual time=155.925..155.926 rows=1.00 loops=3)
+               Buffers: shared hit=2474 read=116034
+               I/O Timings: shared read=2.569
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..156015.59 rows=93548 width=12) (actual time=4.958..141.842 rows=75084.33 loops=3)
                      Filter: ((l_shipdate >= '1995-01-01'::date) AND (l_shipdate < '1995-04-01'::date))
                      Rows Removed by Filter: 1925321
-                     Buffers: shared hit=640 read=116424
-                     I/O Timings: shared read=2.740
+                     Buffers: shared hit=2474 read=116034
+                     I/O Timings: shared read=2.569
  Planning:
-   Buffers: shared hit=91 read=4
-   I/O Timings: shared read=0.018
- Planning Time: 0.390 ms
+   Buffers: shared hit=95
+ Planning Time: 0.363 ms
  JIT:
    Functions: 17
    Options: Inlining false, Optimization false, Expressions true, Deforming true
-   Timing: Generation 1.229 ms (Deform 0.543 ms), Inlining 0.000 ms, Optimization 0.763 ms, Emission 13.500 ms, Total 15.492 ms
- Execution Time: 172.673 ms
-(25 rows)
+   Timing: Generation 1.242 ms (Deform 0.535 ms), Inlining 0.000 ms, Optimization 0.952 ms, Emission 13.785 ms, Total 15.980 ms
+ Execution Time: 184.003 ms
+(24 rows)
 
-Time: 174.313 ms
+Time: 185.344 ms

@@ -1,10 +1,10 @@
 # file:   sql/capstone/mystery_duck_2.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:58:23-05:00
-# commit: f723d70
+# date:   2026-12-17T13:25:10-05:00
+# commit: 69d4d28
 
 ╭─ Summary ───────────╮
-│ Total Time: 0.0561s │
+│ Total Time: 0.0484s │
 │ Data Read:  34.3 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────────────────────╮
@@ -23,7 +23,7 @@
 ╭─ Filter ────────────────────────┴────────────────────────────────╮
 │ Expression:                                                      │
 │ strftime(l_shipdate, '%Y-%m') = '1995-03'                        │
-│ 78,025 rows                                              350.0ms │
+│ 78,025 rows                                              340.0ms │
 ╰─────────────────────────────────┒┎───────────────────────────────╯
 ╭─ Table Scan ────────────────────┚┖───────────────────────────────╮
 │ Function: READ_PARQUET                                           │
@@ -32,5 +32,5 @@
 │ Filename(s):                                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem_sorted_shipdate.parquet │
 │ Row Groups Scanned: 49 / 49                                      │
-│ 6,001,215 rows                                            80.0ms │
+│ 6,001,215 rows                                           110.0ms │
 ╰──────────────────────────────────────────────────────────────────╯

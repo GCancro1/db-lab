@@ -1,7 +1,7 @@
 # file:   sql/colstore/m5_e4_cluster_prefix.sql
 # engine: duck-file  (SF=1)
-# date:   2026-12-17T12:57:23-05:00
-# commit: f723d70
+# date:   2026-12-17T13:24:16-05:00
+# commit: 69d4d28
 
 ┌────────────────────────────────────────────────────────────────┐
 │                              step                              │
@@ -10,7 +10,7 @@
 │ === 1) Unsorted file: returnflag R scans all 49 row groups === │
 └────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0110s │
+│ Total Time: 0.0108s │
 │ Data Read:   6.2 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────╮
@@ -29,7 +29,7 @@
 │ Filename(s):                                     │
 │ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
 │ Row Groups Scanned: 49 / 49                      │
-│ 1,478,870 rows                            40.0ms │
+│ 1,478,870 rows                            50.0ms │
 ╰──────────────────────────────────────────────────╯
 ┌─────────────────────────────────────────────────────────────────────┐
 │                                step                                 │
@@ -38,7 +38,7 @@
 │ === 2) Cluster by (returnflag, shipdate): leading column prunes === │
 └─────────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0035s │
+│ Total Time: 0.0027s │
 │ Data Read:   1.4 MB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ─────────────────────────────────────────────────╮
@@ -66,7 +66,7 @@
 │ === 3) Trailing column alone (shipdate month) on flag-sorted file === │
 └───────────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0026s │
+│ Total Time: 0.0020s │
 │ Data Read: 622.4 kB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────────────────────────────╮
@@ -95,7 +95,7 @@
 │ === 4) Comparison: globally shipdate-sorted file prunes to 1/49 === │
 └─────────────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0022s │
+│ Total Time: 0.0020s │
 │ Data Read: 355.4 kB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ────────────────────────────────────────────────────╮
@@ -124,7 +124,7 @@
 │ === 5) Leading + second column together (R + March 1995) === │
 └──────────────────────────────────────────────────────────────┘
 ╭─ Summary ───────────╮
-│ Total Time: 0.0021s │
+│ Total Time: 0.0023s │
 │ Data Read: 529.0 kB │
 ╰─────────────────────╯
 ╭─ Ungrouped Aggregate ─────────────────────────────────────────────────────╮
