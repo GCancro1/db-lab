@@ -1,0 +1,42 @@
+# file:   sql/capstone/mystery_duck_1.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:58:23-05:00
+# commit: f723d70
+
+╭─ Summary ───────────╮
+│ Total Time: 0.0581s │
+│ Data Read:  39.2 MB │
+╰─────────────────────╯
+╭─ Order By ───────────────────────────────────────────────────────╮
+│ Order By: ship_year ASC, ship_month ASC                          │
+│ 1 row                                                        0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Partitioned Aggregate ─────────┴────────────────────────────────╮
+│ Groups: #0, #1                                                   │
+│ Aggregates: sum(#2)                                              │
+│ 1 row                                                        0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Projection ────────────────────┴────────────────────────────────╮
+│ Projections:                                                     │
+│ ship_year, ship_month, l_extendedprice * (1.00 - l_discount)     │
+│ 78,025 rows                                                  0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Projection ────────────────────┴────────────────────────────────╮
+│ Projections: #0, #1, #3, #4                                      │
+│ 78,025 rows                                                  0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Filter ────────────────────────┴────────────────────────────────╮
+│ Expression:                                                      │
+│ strftime(l_shipdate, '%Y-%m') = '1995-03'                        │
+│ 78,025 rows                                              330.0ms │
+╰─────────────────────────────────┒┎───────────────────────────────╯
+╭─ Table Scan ────────────────────┚┖───────────────────────────────╮
+│ Function: READ_PARQUET                                           │
+│ Projections: l_extendedprice, l_discount, l_shipdate,            │
+│              ship_month, ship_year                               │
+│ Total Files Read: 84                                             │
+│ Filename(s):                                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem_hive/*/*/*.parquet, ... │
+│ Row Groups Scanned: 84 / 84                                      │
+│ 6,001,215 rows                                           250.0ms │
+╰──────────────────────────────────────────────────────────────────╯

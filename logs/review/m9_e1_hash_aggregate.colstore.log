@@ -1,0 +1,171 @@
+# file:   sql/colstore/m9_e1_hash_aggregate.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:58:20-05:00
+# commit: f723d70
+
+┌──────────────────────────────────────────────────────────────┐
+│                             step                             │
+│                           varchar                            │
+├──────────────────────────────────────────────────────────────┤
+│ === 1) Low cardinality: 4 groups (Perfect Hash Group By) === │
+└──────────────────────────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0139s │
+│ Data Read:   4.4 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0),        │
+│ __internal_decompress_string(#1), #2, #3 │
+│ 4 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Order By ──────────┴────────────────────╮
+│ Order By: l_returnflag ASC,              │
+│           l_linestatus ASC               │
+│ 4 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_utinyint(#0), │
+│ __internal_compress_string_utinyint(#1), │
+│ #2, #3                                   │
+│ 4 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0),        │
+│ __internal_decompress_string(#1), #2, #3 │
+│ 4 rows                               0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Perfect Hash Group By ──────────────────╮
+│ Groups: #0, #1                           │
+│ Aggregates: count_star(),                │
+│             sum_no_overflow(#2)          │
+│ 4 rows                            30.0ms │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections: l_returnflag, l_linestatus, │
+│              l_quantity                  │
+│ 6,001,215 rows                       0µs │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_utinyint(#0), │
+│ __internal_compress_string_utinyint(#1), │
+│ #2                                       │
+│ 6,001,215 rows                    10.0ms │
+╰─────────────────────┒┎───────────────────╯
+╭─ Table Scan ────────┚┖───────────────────╮
+│ Table: tpch_sf1.main.lineitem            │
+│ Type: Sequential Scan                    │
+│ Projections: l_returnflag, l_linestatus, │
+│              l_quantity                  │
+│ Row Groups Scanned: 49 / 49              │
+│ 6,001,215 rows                    70.0ms │
+╰──────────────────────────────────────────╯
+┌───────────────────────────────────┐
+│               step                │
+│              varchar              │
+├───────────────────────────────────┤
+│ === 2) 200k groups: l_partkey === │
+└───────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0680s │
+│ Data Read:  18.3 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────╮
+│ Projections: CAST(#0 AS BIGINT), │
+│              #1                  │
+│ 200,000 rows                 0µs │
+╰─────────────────┬────────────────╯
+╭─ Hash Group By ─┴────────────────╮
+│ Groups: #0                       │
+│ Aggregates: count_star()         │
+│ 200,000 rows             660.0ms │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: l_partkey           │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: CAST(#0 AS INTEGER) │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Table Scan ────┚┖───────────────╮
+│ Table: tpch_sf1.main.lineitem    │
+│ Type: Sequential Scan            │
+│ Projections: l_partkey           │
+│ Row Groups Scanned: 49 / 49      │
+│ 6,001,215 rows           100.0ms │
+╰──────────────────────────────────╯
+┌────────────────────────────────────┐
+│                step                │
+│              varchar               │
+├────────────────────────────────────┤
+│ === 3) 1.5M groups: l_orderkey === │
+└────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0301s │
+│ Data Read:   5.5 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────╮
+│ Projections: CAST(#0 AS BIGINT), │
+│              #1                  │
+│ 1,500,000 rows               0µs │
+╰─────────────────┬────────────────╯
+╭─ Hash Group By ─┴────────────────╮
+│ Groups: #0                       │
+│ Aggregates: count_star()         │
+│ 1,500,000 rows           290.0ms │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: l_orderkey          │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: CAST(#0 AS INTEGER) │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Table Scan ────┚┖───────────────╮
+│ Table: tpch_sf1.main.lineitem    │
+│ Type: Sequential Scan            │
+│ Projections: l_orderkey          │
+│ Row Groups Scanned: 49 / 49      │
+│ 6,001,215 rows            30.0ms │
+╰──────────────────────────────────╯
+┌────────────────────────────────────────────────────────────┐
+│                            step                            │
+│                          varchar                           │
+├────────────────────────────────────────────────────────────┤
+│ === 4) Low memory_limit = 32MB: high-card group spills === │
+└────────────────────────────────────────────────────────────┘
+╭─ Summary ─────────────╮
+│ Total Time:   0.0899s │
+│ Data Read:    22.1 MB │
+│ Data Written: 12.1 MB │
+╰───────────────────────╯
+╭─ Projection ─────────────────────╮
+│ Projections: CAST(#0 AS BIGINT), │
+│              #1                  │
+│ 1,500,000 rows               0µs │
+╰─────────────────┬────────────────╯
+╭─ Hash Group By ─┴────────────────╮
+│ Groups: #0                       │
+│ Aggregates: count_star()         │
+│ 1,500,000 rows           170.0ms │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: l_orderkey          │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Projection ────┚┖───────────────╮
+│ Projections: CAST(#0 AS INTEGER) │
+│ 6,001,215 rows               0µs │
+╰─────────────────┒┎───────────────╯
+╭─ Table Scan ────┚┖───────────────╮
+│ Table: tpch_sf1.main.lineitem    │
+│ Type: Sequential Scan            │
+│ Projections: l_orderkey          │
+│ Row Groups Scanned: 49 / 49      │
+│ 6,001,215 rows            10.0ms │
+╰──────────────────────────────────╯

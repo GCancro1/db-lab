@@ -1,0 +1,118 @@
+# file:   sql/rowstore/m3_e4_index_only.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:10-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.064 ms
+psql:<stdin>:25: NOTICE:  index "idx_lineitem_shipdate" does not exist, skipping
+DROP INDEX
+Time: 0.131 ms
+psql:<stdin>:26: NOTICE:  index "idx_lineitem_shipdate_cover" does not exist, skipping
+DROP INDEX
+Time: 0.041 ms
+psql:<stdin>:27: NOTICE:  index "idx_lineitem_shipdate_include" does not exist, skipping
+DROP INDEX
+Time: 0.033 ms
+=== 1) Plain index on l_shipdate: must visit heap for price/discount
+CREATE INDEX
+Time: 1422.709 ms (00:01.423)
+ANALYZE
+Time: 205.475 ms
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=113046.45..113046.46 rows=1 width=32) (actual time=86.335..86.336 rows=1.00 loops=1)
+   Buffers: shared hit=163 read=39946 written=25
+   I/O Timings: shared read=2.776 write=0.211
+   ->  Bitmap Heap Scan on lineitem  (cost=1081.62..112457.29 rows=78555 width=12) (actual time=8.250..64.299 rows=78025.00 loops=1)
+         Recheck Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
+         Heap Blocks: exact=40038
+         Buffers: shared hit=163 read=39946 written=25
+         I/O Timings: shared read=2.776 write=0.211
+         ->  Bitmap Index Scan on idx_lineitem_shipdate  (cost=0.00..1061.98 rows=78555 width=0) (actual time=4.178..4.179 rows=78025.00 loops=1)
+               Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
+               Index Searches: 1
+               Buffers: shared read=71
+               I/O Timings: shared read=0.147
+ Planning:
+   Buffers: shared hit=47 read=5
+   I/O Timings: shared read=0.015
+ Planning Time: 0.232 ms
+ JIT:
+   Functions: 5
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.299 ms (Deform 0.172 ms), Inlining 0.000 ms, Optimization 0.263 ms, Emission 4.383 ms, Total 4.944 ms
+ Execution Time: 98.035 ms
+(22 rows)
+
+Time: 99.170 ms
+DROP INDEX
+Time: 4.157 ms
+=== 2) Covering index with INCLUDE: Index Only Scan
+CREATE INDEX
+Time: 2081.359 ms (00:02.081)
+ANALYZE
+Time: 218.044 ms
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=6882.85..6882.86 rows=1 width=32) (actual time=16.769..16.770 rows=1.00 loops=1)
+   Buffers: shared hit=296 read=367
+   I/O Timings: shared read=0.576
+   ->  Index Only Scan using idx_lineitem_shipdate_include on lineitem  (cost=0.43..6299.64 rows=77762 width=12) (actual time=0.023..5.309 rows=78025.00 loops=1)
+         Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
+         Heap Fetches: 189
+         Index Searches: 1
+         Buffers: shared hit=296 read=367
+         I/O Timings: shared read=0.576
+ Planning:
+   Buffers: shared hit=24 read=2
+   I/O Timings: shared read=0.005
+ Planning Time: 0.159 ms
+ Execution Time: 16.786 ms
+(14 rows)
+
+Time: 17.250 ms
+=== 3) Dirty pages: UPDATE same values (no logical change, but new tuples)
+UPDATE 78025
+Time: 1794.909 ms (00:01.795)
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=9805.19..9805.20 rows=1 width=32) (actual time=954.007..954.009 rows=1.00 loops=1)
+   Buffers: shared hit=55710 read=57667 dirtied=40787 written=48812
+   I/O Timings: shared read=103.516 write=561.433
+   ->  Index Only Scan using idx_lineitem_shipdate_include on lineitem  (cost=0.43..9214.78 rows=78721 width=12) (actual time=0.269..937.226 rows=78025.00 loops=1)
+         Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
+         Heap Fetches: 154037
+         Index Searches: 1
+         Buffers: shared hit=55710 read=57667 dirtied=40787 written=48812
+         I/O Timings: shared read=103.516 write=561.433
+ Planning Time: 0.066 ms
+ Execution Time: 954.050 ms
+(11 rows)
+
+Time: 954.375 ms
+=== 4) VACUUM restores the visibility map -> heap fetches drop back
+VACUUM
+Time: 1479.873 ms (00:01.480)
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=3617.14..3617.16 rows=1 width=32) (actual time=23.427..23.427 rows=1.00 loops=1)
+   Buffers: shared hit=470 read=373 written=258
+   I/O Timings: shared read=0.708 write=0.762
+   ->  Index Only Scan using idx_lineitem_shipdate_include on lineitem  (cost=0.43..3033.31 rows=77844 width=12) (actual time=0.021..8.437 rows=78025.00 loops=1)
+         Index Cond: ((l_shipdate >= '1995-03-01'::date) AND (l_shipdate < '1995-04-01'::date))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=470 read=373 written=258
+         I/O Timings: shared read=0.708 write=0.762
+ Planning:
+   Buffers: shared hit=16 read=1
+   I/O Timings: shared read=0.003
+ Planning Time: 0.129 ms
+ Execution Time: 23.449 ms
+(14 rows)
+
+Time: 23.881 ms
+DROP INDEX
+Time: 13.875 ms

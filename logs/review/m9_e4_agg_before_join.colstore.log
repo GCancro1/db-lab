@@ -1,0 +1,147 @@
+# file:   sql/colstore/m9_e4_agg_before_join.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:58:20-05:00
+# commit: f723d70
+
+┌────────────────────────────────────────────────────────────┐
+│                            step                            │
+│                          varchar                           │
+├────────────────────────────────────────────────────────────┤
+│ === 1) Join first, then aggregate to brand (25 groups) === │
+└────────────────────────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0345s │
+│ Data Read:  46.1 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0), #1     │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Order By ──────────┴────────────────────╮
+│ Order By: revenue DESC                   │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_uhugeint(#0), │
+│ #1                                       │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0), #1     │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Hash Group By ─────┴────────────────────╮
+│ Groups: #0                               │
+│ Aggregates: sum(#1)                      │
+│ 25 rows                           60.0ms │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections:                             │
+│ p_brand,                                 │
+│ l_extendedprice * (1.00 - l_discount)    │
+│ 6,001,215 rows                    10.0ms │
+╰─────────────────────┒┎───────────────────╯
+╭─ Projection ────────┚┖───────────────────╮
+│ Projections:                             │
+│ #0, #1,                                  │
+│ __internal_compress_string_uhugeint(#2)  │
+│ 6,001,215 rows                    90.0ms │
+╰─────────────────────┒┎───────────────────╯
+╭─ Hash Join ─────────┚┖───────────────────╮
+│ Join Type: INNER                         │
+│ Conditions: l_partkey = p_partkey        │
+│ 6,001,215 rows                    20.0ms │
+╰─────────────────────┰┰───────────────────╯
+                      ┃┠────────────────────────────────────╮
+╭─ Table Scan ────────┚┖───────────────────╮  ╭─ Table Scan ┴─────────────╮
+│ Table: tpch_sf1.main.lineitem            │  │ Table: tpch_sf1.main.part │
+│ Type: Sequential Scan                    │  │ Type: Sequential Scan     │
+│ Projections: l_partkey, l_extendedprice, │  │ Projections: p_partkey,   │
+│              l_discount                  │  │              p_brand      │
+│ Dynamic Filters:                         │  │ Row Groups Scanned: 2 / 2 │
+│ optional: l_partkey IN PRF(p_partkey)    │  │ 200,000 rows          0µs │
+│ Row Groups Scanned: 49 / 49              │  ╰───────────────────────────╯
+│ 6,001,215 rows                    60.0ms │
+╰──────────────────────────────────────────╯
+┌──────────────────────────────────────────────────────────────┐
+│                             step                             │
+│                           varchar                            │
+├──────────────────────────────────────────────────────────────┤
+│ === 2) Pre-aggregate to partkey (200k groups), then join === │
+└──────────────────────────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0854s │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0), #1     │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Order By ──────────┴────────────────────╮
+│ Order By: revenue DESC                   │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_uhugeint(#0), │
+│ #1                                       │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_decompress_string(#0), #1     │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Hash Group By ─────┴────────────────────╮
+│ Groups: #0                               │
+│ Aggregates: sum(#1)                      │
+│ 25 rows                              0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections: p_brand, revenue            │
+│ 200,000 rows                         0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Projection ────────┴────────────────────╮
+│ Projections:                             │
+│ __internal_compress_string_uhugeint(#0), │
+│ #1                                       │
+│ 200,000 rows                         0µs │
+╰─────────────────────┬────────────────────╯
+╭─ Hash Join ─────────┴────────────────────╮
+│ Join Type: INNER                         │
+│ Conditions: p_partkey = l_partkey        │
+│ 200,000 rows                      10.0ms │
+╰─────────────────────┬────────────────────╯
+                      ├────────────────────────────────────────────╮
+╭─ Table Scan ────────┴────────────────────╮  ╭─ Projection ───────┴───────────────────╮
+│ Table: tpch_sf1.main.part                │  │ Projections: CAST(#0 AS BIGINT), #1    │
+│ Type: Sequential Scan                    │  │ 200,000 rows                       0µs │
+│ Projections: p_partkey, p_brand          │  ╰────────────────────┬───────────────────╯
+│ Dynamic Filters:                         │  ╭─ Hash Group By ────┴───────────────────╮
+│ optional: p_partkey IN PRF(l_partkey)    │  │ Groups: #0                             │
+│ Row Groups Scanned: 2 / 2                │  │ Aggregates: sum_no_overflow(#1)        │
+│ 200,000 rows                         0µs │  │ 200,000 rows                   830.0ms │
+╰──────────────────────────────────────────╯  ╰────────────────────┒┎──────────────────╯
+                                              ╭─ Projection ───────┚┖──────────────────╮
+                                              │ Projections:                           │
+                                              │ l_partkey,                             │
+                                              │ l_extendedprice * (1.00 - l_discount)  │
+                                              │ 6,001,215 rows                  10.0ms │
+                                              ╰────────────────────┒┎──────────────────╯
+                                              ╭─ Projection ───────┚┖──────────────────╮
+                                              │ Projections: CAST(#0 AS INTEGER), #1,  │
+                                              │              #2                        │
+                                              │ 6,001,215 rows                     0µs │
+                                              ╰────────────────────┒┎──────────────────╯
+                                              ╭─ Table Scan ───────┚┖──────────────────╮
+                                              │ Table: tpch_sf1.main.lineitem          │
+                                              │ Type: Sequential Scan                  │
+                                              │ Projections: l_partkey,                │
+                                              │              l_extendedprice,          │
+                                              │              l_discount                │
+                                              │ Row Groups Scanned: 49 / 49            │
+                                              │ 6,001,215 rows                  50.0ms │
+                                              ╰────────────────────────────────────────╯

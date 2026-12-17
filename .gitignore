@@ -1,4 +1,6 @@
 # Generated locally by `make setup`; never committed.
 data/
-logs/
-*.log
+# Raw timestamped run logs stay local; logs/review/ is committed for reading.
+logs/*
+!logs/review/
+!logs/review/**

@@ -1,0 +1,78 @@
+# file:   sql/rowstore/m3_e1_selectivity.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:56:59-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.065 ms
+=== 1) orders PK lookup (indexed)
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Index Scan using orders_pkey on orders  (cost=0.43..8.45 rows=1 width=111) (actual time=0.016..0.016 rows=1.00 loops=1)
+   Index Cond: (o_orderkey = 123456)
+   Index Searches: 1
+   Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=116
+ Planning Time: 0.404 ms
+ Execution Time: 0.083 ms
+(8 rows)
+
+Time: 0.865 ms
+=== 2) orders by unindexed o_custkey (no index by design)
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..35718.20 rows=17 width=111) (actual time=22.012..23.533 rows=0.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=565 read=26339
+   I/O Timings: shared read=0.982
+   ->  Parallel Seq Scan on orders  (cost=0.00..34716.50 rows=7 width=111) (actual time=20.305..20.306 rows=0.00 loops=3)
+         Filter: (o_custkey = 123)
+         Rows Removed by Filter: 500000
+         Buffers: shared hit=565 read=26339
+         I/O Timings: shared read=0.982
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.027 ms
+ Execution Time: 23.545 ms
+(14 rows)
+
+Time: 23.739 ms
+=== 3) lineitem by leading PK column l_orderkey (indexed)
+                                                          QUERY PLAN                                                           
+-------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using lineitem_pkey on lineitem  (cost=0.43..33.20 rows=15 width=121) (actual time=0.009..0.009 rows=4.00 loops=1)
+   Index Cond: (l_orderkey = 123456)
+   Index Searches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=66
+ Planning Time: 0.264 ms
+ Execution Time: 0.020 ms
+(8 rows)
+
+Time: 0.510 ms
+=== 4) lineitem by unindexed l_partkey
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..149323.38 rows=30 width=121) (actual time=5.817..87.012 rows=21.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=4611 read=112453
+   I/O Timings: shared read=28.861
+   ->  Parallel Seq Scan on lineitem  (cost=0.00..148320.38 rows=12 width=121) (actual time=17.779..71.976 rows=7.00 loops=3)
+         Filter: (l_partkey = 12345)
+         Rows Removed by Filter: 2000398
+         Buffers: shared hit=4611 read=112453
+         I/O Timings: shared read=28.861
+ Planning Time: 0.018 ms
+ JIT:
+   Functions: 6
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.409 ms (Deform 0.114 ms), Inlining 0.000 ms, Optimization 0.590 ms, Emission 6.789 ms, Total 7.789 ms
+ Execution Time: 99.012 ms
+(16 rows)
+
+Time: 99.191 ms

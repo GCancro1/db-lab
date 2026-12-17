@@ -1,0 +1,75 @@
+# file:   sql/rowstore/m4_e3_partial.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:22-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.056 ms
+psql:<stdin>:23: NOTICE:  index "idx_orders_pending_date" does not exist, skipping
+DROP INDEX
+Time: 0.118 ms
+psql:<stdin>:24: NOTICE:  index "idx_orders_date_full" does not exist, skipping
+DROP INDEX
+Time: 0.033 ms
+=== 1) Create partial index on pending orders only
+CREATE INDEX
+Time: 62.109 ms
+ANALYZE
+Time: 150.482 ms
+=== 2) Matching query: status predicate present -> tiny index-only scan
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1260.48..1260.49 rows=1 width=8) (actual time=2.381..2.381 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=35
+   I/O Timings: shared read=0.090
+   ->  Index Only Scan using idx_orders_pending_date on orders  (cost=0.29..1159.13 rows=40542 width=0) (actual time=0.019..1.359 rows=38543.00 loops=1)
+         Index Cond: ((o_orderdate >= '1992-01-01'::date) AND (o_orderdate < '1999-01-01'::date))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=1 read=35
+         I/O Timings: shared read=0.090
+ Planning:
+   Buffers: shared hit=28 read=2
+   I/O Timings: shared read=0.008
+ Planning Time: 0.168 ms
+ Execution Time: 2.399 ms
+(14 rows)
+
+Time: 2.916 ms
+=== 3) Missing status predicate: partial index unusable -> Seq Scan
+                                                                 QUERY PLAN                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=38841.40..38841.42 rows=1 width=8) (actual time=48.144..49.849 rows=1.00 loops=1)
+   Buffers: shared hit=2892 read=24012
+   I/O Timings: shared read=0.920
+   ->  Gather  (cost=38841.19..38841.40 rows=2 width=8) (actual time=48.062..49.844 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=2892 read=24012
+         I/O Timings: shared read=0.920
+         ->  Partial Aggregate  (cost=37841.19..37841.20 rows=1 width=8) (actual time=46.214..46.215 rows=1.00 loops=3)
+               Buffers: shared hit=2892 read=24012
+               I/O Timings: shared read=0.920
+               ->  Parallel Seq Scan on orders  (cost=0.00..36279.00 rows=624876 width=0) (actual time=0.046..31.659 rows=500000.00 loops=3)
+                     Filter: ((o_orderdate >= '1992-01-01'::date) AND (o_orderdate < '1999-01-01'::date))
+                     Buffers: shared hit=2892 read=24012
+                     I/O Timings: shared read=0.920
+ Planning Time: 0.026 ms
+ Execution Time: 49.877 ms
+(17 rows)
+
+Time: 50.066 ms
+=== 4) Size comparison: partial index vs full-orderdate index
+CREATE INDEX
+Time: 340.331 ms
+ partial_idx | full_idx 
+-------------+----------
+ 288 kB      | 10 MB
+(1 row)
+
+Time: 0.366 ms
+DROP INDEX
+Time: 1.242 ms
+DROP INDEX
+Time: 1.493 ms

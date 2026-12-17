@@ -1,0 +1,61 @@
+# file:   sql/rowstore/m0_orientation.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:56:55-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.059 ms
+=== 1) Full-table aggregate
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=149303.36..149303.37 rows=1 width=8) (actual time=135.154..140.004 rows=1.00 loops=1)
+   Buffers: shared hit=346 read=116718
+   I/O Timings: shared read=2.905
+   ->  Gather  (cost=149303.14..149303.35 rows=2 width=8) (actual time=135.049..139.994 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=346 read=116718
+         I/O Timings: shared read=2.905
+         ->  Partial Aggregate  (cost=148303.14..148303.15 rows=1 width=8) (actual time=124.729..124.730 rows=1.00 loops=3)
+               Buffers: shared hit=346 read=116718
+               I/O Timings: shared read=2.905
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..142055.31 rows=2499131 width=0) (actual time=0.064..67.330 rows=2000405.00 loops=3)
+                     Buffers: shared hit=346 read=116718
+                     I/O Timings: shared read=2.905
+ Planning:
+   Buffers: shared hit=69
+ Planning Time: 0.253 ms
+ JIT:
+   Functions: 8
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.329 ms (Deform 0.000 ms), Inlining 0.000 ms, Optimization 0.470 ms, Emission 6.829 ms, Total 7.628 ms
+ Execution Time: 152.221 ms
+(22 rows)
+
+Time: 152.927 ms
+=== 2) Single-row lookup
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ Index Scan using orders_pkey on orders  (cost=0.43..8.45 rows=1 width=111) (actual time=0.022..0.023 rows=1.00 loops=1)
+   Index Cond: (o_orderkey = 123456)
+   Index Searches: 1
+   Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=74
+ Planning Time: 0.284 ms
+ Execution Time: 0.042 ms
+(8 rows)
+
+Time: 0.582 ms
+=== 3) Heap vs index sizes
+ relname  | heap_size  | index_size 
+----------+------------+------------
+ lineitem | 915 MB     | 180 MB
+ orders   | 210 MB     | 32 MB
+ customer | 28 MB      | 3312 kB
+ region   | 8192 bytes | 16 kB
+ nation   | 8192 bytes | 16 kB
+(5 rows)
+
+Time: 1.167 ms

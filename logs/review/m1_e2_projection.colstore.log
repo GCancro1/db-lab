@@ -1,0 +1,74 @@
+# file:   sql/colstore/m1_e2_projection.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:56:57-05:00
+# commit: f723d70
+
+┌───────────────────────────────┐
+│             step              │
+│            varchar            │
+├───────────────────────────────┤
+│ === 1) SELECT * : all columns │
+└───────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time:  0.163s │
+│ Data Read: 205.0 MB │
+╰─────────────────────╯
+╭─ Table Scan ─────────────────────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_orderkey, l_partkey, l_suppkey,   │
+│              l_linenumber, l_quantity,           │
+│              l_extendedprice, l_discount, l_tax, │
+│              l_returnflag, l_linestatus,         │
+│              l_shipdate, l_commitdate,           │
+│              l_receiptdate, l_shipinstruct,      │
+│              l_shipmode, l_comment               │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                             1.44s │
+╰──────────────────────────────────────────────────╯
+┌──────────────────────┐
+│         step         │
+│       varchar        │
+├──────────────────────┤
+│ === 2) Three columns │
+└──────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0246s │
+│ Data Read:  50.1 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────────────╮
+│ Projections: l_orderkey, l_shipdate,             │
+│              l_extendedprice                     │
+│ 6,001,215 rows                               0µs │
+╰─────────────────────────┒┎───────────────────────╯
+╭─ Table Scan ────────────┚┖───────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_orderkey, l_extendedprice,        │
+│              l_shipdate                          │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                           240.0ms │
+╰──────────────────────────────────────────────────╯
+┌────────────────────┐
+│        step        │
+│      varchar       │
+├────────────────────┤
+│ === 3) Two columns │
+└────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0146s │
+│ Data Read:  34.2 MB │
+╰─────────────────────╯
+╭─ Table Scan ─────────────────────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_extendedprice, l_discount         │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                           150.0ms │
+╰──────────────────────────────────────────────────╯

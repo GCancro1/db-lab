@@ -1,0 +1,92 @@
+# file:   sql/rowstore/m1_e3_count.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:56:56-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.065 ms
+=== count(*)
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=149303.36..149303.37 rows=1 width=8) (actual time=138.717..143.130 rows=1.00 loops=1)
+   Buffers: shared hit=1303 read=115761
+   I/O Timings: shared read=3.137
+   ->  Gather  (cost=149303.14..149303.35 rows=2 width=8) (actual time=138.602..143.119 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1303 read=115761
+         I/O Timings: shared read=3.137
+         ->  Partial Aggregate  (cost=148303.14..148303.15 rows=1 width=8) (actual time=128.355..128.355 rows=1.00 loops=3)
+               Buffers: shared hit=1303 read=115761
+               I/O Timings: shared read=3.137
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..142055.31 rows=2499131 width=0) (actual time=0.038..69.440 rows=2000405.00 loops=3)
+                     Buffers: shared hit=1303 read=115761
+                     I/O Timings: shared read=3.137
+ Planning:
+   Buffers: shared hit=69
+ Planning Time: 0.253 ms
+ JIT:
+   Functions: 8
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.315 ms (Deform 0.000 ms), Inlining 0.000 ms, Optimization 0.529 ms, Emission 6.726 ms, Total 7.569 ms
+ Execution Time: 155.061 ms
+(22 rows)
+
+Time: 155.795 ms
+=== count(l_comment)
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=149303.36..149303.37 rows=1 width=8) (actual time=225.460..229.872 rows=1.00 loops=1)
+   Buffers: shared hit=1586 read=115478
+   I/O Timings: shared read=2.358
+   ->  Gather  (cost=149303.14..149303.35 rows=2 width=8) (actual time=225.450..229.863 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1586 read=115478
+         I/O Timings: shared read=2.358
+         ->  Partial Aggregate  (cost=148303.14..148303.15 rows=1 width=8) (actual time=215.245..215.245 rows=1.00 loops=3)
+               Buffers: shared hit=1586 read=115478
+               I/O Timings: shared read=2.358
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..142055.31 rows=2499131 width=27) (actual time=0.035..67.285 rows=2000405.00 loops=3)
+                     Buffers: shared hit=1586 read=115478
+                     I/O Timings: shared read=2.358
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.062 ms
+ JIT:
+   Functions: 11
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.787 ms (Deform 0.440 ms), Inlining 0.000 ms, Optimization 0.693 ms, Emission 10.183 ms, Total 11.663 ms
+ Execution Time: 230.228 ms
+(22 rows)
+
+Time: 230.538 ms
+=== sum(l_extendedprice)
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=149303.37..149303.38 rows=1 width=32) (actual time=257.591..262.043 rows=1.00 loops=1)
+   Buffers: shared hit=1868 read=115196
+   I/O Timings: shared read=2.202
+   ->  Gather  (cost=149303.14..149303.35 rows=2 width=32) (actual time=257.494..262.029 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=1868 read=115196
+         I/O Timings: shared read=2.202
+         ->  Partial Aggregate  (cost=148303.14..148303.15 rows=1 width=32) (actual time=247.410..247.411 rows=1.00 loops=3)
+               Buffers: shared hit=1868 read=115196
+               I/O Timings: shared read=2.202
+               ->  Parallel Seq Scan on lineitem  (cost=0.00..142055.31 rows=2499131 width=8) (actual time=0.033..65.856 rows=2000405.00 loops=3)
+                     Buffers: shared hit=1868 read=115196
+                     I/O Timings: shared read=2.202
+ Planning:
+   Buffers: shared hit=24
+ Planning Time: 0.118 ms
+ JIT:
+   Functions: 11
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.565 ms (Deform 0.229 ms), Inlining 0.000 ms, Optimization 0.610 ms, Emission 8.496 ms, Total 9.671 ms
+ Execution Time: 262.314 ms
+(22 rows)
+
+Time: 262.659 ms

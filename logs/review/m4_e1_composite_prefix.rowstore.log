@@ -1,0 +1,115 @@
+# file:   sql/rowstore/m4_e1_composite_prefix.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:18-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.064 ms
+psql:<stdin>:25: NOTICE:  index "idx_orders_cust_date" does not exist, skipping
+DROP INDEX
+Time: 0.139 ms
+psql:<stdin>:26: NOTICE:  index "idx_orders_date_cust" does not exist, skipping
+DROP INDEX
+Time: 0.034 ms
+CREATE INDEX
+Time: 427.635 ms
+ANALYZE
+Time: 144.952 ms
+=== A) Leftmost equality only (o_custkey = 3451): good
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on orders  (cost=4.56..71.49 rows=17 width=12) (actual time=0.062..0.191 rows=41.00 loops=1)
+   Recheck Cond: (o_custkey = 3451)
+   Heap Blocks: exact=41
+   Buffers: shared hit=1 read=43
+   I/O Timings: shared read=0.049
+   ->  Bitmap Index Scan on idx_orders_cust_date  (cost=0.00..4.56 rows=17 width=0) (actual time=0.020..0.021 rows=41.00 loops=1)
+         Index Cond: (o_custkey = 3451)
+         Index Searches: 1
+         Buffers: shared read=3
+         I/O Timings: shared read=0.010
+ Planning:
+   Buffers: shared hit=15 read=2
+   I/O Timings: shared read=0.005
+ Planning Time: 0.108 ms
+ Execution Time: 0.217 ms
+(15 rows)
+
+Time: 0.605 ms
+=== C) Both equality (o_custkey = 3451 AND o_orderdate = 1992-01-11): good
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_orders_cust_date on orders  (cost=0.43..8.45 rows=1 width=8) (actual time=0.007..0.007 rows=1.00 loops=1)
+   Index Cond: ((o_custkey = 3451) AND (o_orderdate = '1992-01-11'::date))
+   Index Searches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.035 ms
+ Execution Time: 0.014 ms
+(8 rows)
+
+Time: 0.228 ms
+=== D) Leftmost equality + second range (1997): good
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using idx_orders_cust_date on orders  (cost=0.43..16.49 rows=3 width=12) (actual time=0.006..0.008 rows=5.00 loops=1)
+   Index Cond: ((o_custkey = 3451) AND (o_orderdate >= '1997-01-01'::date) AND (o_orderdate < '1998-01-01'::date))
+   Index Searches: 1
+   Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.032 ms
+ Execution Time: 0.027 ms
+(8 rows)
+
+Time: 0.245 ms
+=== B) Second column only (o_orderdate Mar 1995): PG18 skip scan, many buffers
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=31822.39..31822.40 rows=1 width=8) (actual time=66.870..66.870 rows=1.00 loops=1)
+   Buffers: shared hit=7 read=4097 written=3660
+   I/O Timings: shared read=7.013 write=29.556
+   ->  Index Only Scan using idx_orders_cust_date on orders  (cost=0.43..31774.80 rows=19037 width=0) (actual time=0.034..66.093 rows=19313.00 loops=1)
+         Index Cond: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=7 read=4097 written=3660
+         I/O Timings: shared read=7.013 write=29.556
+ Planning:
+   Buffers: shared hit=4 read=2
+   I/O Timings: shared read=0.007
+ Planning Time: 0.048 ms
+ Execution Time: 66.903 ms
+(14 rows)
+
+Time: 67.192 ms
+=== B2) Same query with reversed index (o_orderdate, o_custkey): few buffers
+DROP INDEX
+Time: 51.233 ms
+CREATE INDEX
+Time: 426.786 ms
+ANALYZE
+Time: 147.957 ms
+                                                                     QUERY PLAN                                                                      
+-----------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=785.40..785.41 rows=1 width=8) (actual time=1.720..1.721 rows=1.00 loops=1)
+   Buffers: shared hit=1 read=55
+   I/O Timings: shared read=0.090
+   ->  Index Only Scan using idx_orders_date_cust on orders  (cost=0.43..736.41 rows=19599 width=0) (actual time=0.031..1.156 rows=19313.00 loops=1)
+         Index Cond: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=1 read=55
+         I/O Timings: shared read=0.090
+ Planning:
+   Buffers: shared hit=4 read=1
+   I/O Timings: shared read=0.004
+ Planning Time: 0.090 ms
+ Execution Time: 1.737 ms
+(14 rows)
+
+Time: 2.053 ms
+DROP INDEX
+Time: 11.595 ms

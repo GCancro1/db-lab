@@ -1,0 +1,160 @@
+# file:   sql/rowstore/m9_e1_hash_aggregate.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:58:09-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.056 ms
+=== 1) Low cardinality: 4 groups
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=169518.30..169520.18 rows=6 width=44) (actual time=421.295..427.133 rows=4.00 loops=1)
+   Group Key: l_returnflag, l_linestatus
+   Buffers: shared hit=11719 read=106803
+   I/O Timings: shared read=2.224
+   ->  Gather Merge  (cost=169518.30..169519.93 rows=14 width=44) (actual time=421.282..427.116 rows=12.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=11719 read=106803
+         I/O Timings: shared read=2.224
+         ->  Sort  (cost=168518.28..168518.29 rows=6 width=44) (actual time=410.614..410.615 rows=4.00 loops=3)
+               Sort Key: l_returnflag, l_linestatus
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=11719 read=106803
+               I/O Timings: shared read=2.224
+               Worker 0:  Sort Method: quicksort  Memory: 25kB
+               Worker 1:  Sort Method: quicksort  Memory: 25kB
+               ->  Partial HashAggregate  (cost=168518.12..168518.20 rows=6 width=44) (actual time=410.589..410.591 rows=4.00 loops=3)
+                     Group Key: l_returnflag, l_linestatus
+                     Batches: 1  Memory Usage: 32kB
+                     Buffers: shared hit=11705 read=106803
+                     I/O Timings: shared read=2.224
+                     Worker 0:  Batches: 1  Memory Usage: 32kB
+                     Worker 1:  Batches: 1  Memory Usage: 32kB
+                     ->  Parallel Seq Scan on lineitem  (cost=0.00..143513.06 rows=2500506 width=9) (actual time=0.031..74.441 rows=2000405.00 loops=3)
+                           Buffers: shared hit=11705 read=106803
+                           I/O Timings: shared read=2.224
+ Planning:
+   Buffers: shared hit=104 read=16
+   I/O Timings: shared read=0.065
+ Planning Time: 0.468 ms
+ JIT:
+   Functions: 30
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.599 ms (Deform 0.719 ms), Inlining 0.000 ms, Optimization 0.940 ms, Emission 18.610 ms, Total 21.149 ms
+ Execution Time: 439.751 ms
+(35 rows)
+
+Time: 440.991 ms
+=== 2) High cardinality: 200k groups (default work_mem)
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=326601.81..384118.18 rows=190755 width=12) (actual time=778.275..875.791 rows=200000.00 loops=1)
+   Group Key: l_partkey
+   Buffers: shared hit=12013 read=106509, temp read=12563 written=21256
+   I/O Timings: shared read=2.771, temp read=11.125 write=48.908
+   ->  Gather Merge  (cost=326601.81..379921.57 rows=457812 width=12) (actual time=778.243..838.163 rows=599976.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12013 read=106509, temp read=12563 written=21256
+         I/O Timings: shared read=2.771, temp read=11.125 write=48.908
+         ->  Sort  (cost=325601.79..326078.68 rows=190755 width=12) (actual time=765.660..778.773 rows=199992.00 loops=3)
+               Sort Key: l_partkey
+               Sort Method: external merge  Disk: 5096kB
+               Buffers: shared hit=12013 read=106509, temp read=12563 written=21256
+               I/O Timings: shared read=2.771, temp read=11.125 write=48.908
+               Worker 0:  Sort Method: external merge  Disk: 5096kB
+               Worker 1:  Sort Method: external merge  Disk: 5096kB
+               ->  Partial HashAggregate  (cost=284166.53..305609.28 rows=190755 width=12) (actual time=622.158..729.131 rows=199992.00 loops=3)
+                     Group Key: l_partkey
+                     Planned Partitions: 4  Batches: 5  Memory Usage: 8249kB  Disk Usage: 31600kB
+                     Buffers: shared hit=11999 read=106509, temp read=10652 written=19339
+                     I/O Timings: shared read=2.771, temp read=9.499 write=44.908
+                     Worker 0:  Batches: 5  Memory Usage: 8249kB  Disk Usage: 31504kB
+                     Worker 1:  Batches: 5  Memory Usage: 8249kB  Disk Usage: 28072kB
+                     ->  Parallel Seq Scan on lineitem  (cost=0.00..143513.06 rows=2500506 width=4) (actual time=0.028..85.671 rows=2000405.00 loops=3)
+                           Buffers: shared hit=11999 read=106509
+                           I/O Timings: shared read=2.771
+ Planning:
+   Buffers: shared hit=11 read=1
+   I/O Timings: shared read=0.003
+ Planning Time: 0.086 ms
+ JIT:
+   Functions: 33
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.672 ms (Deform 0.354 ms), Inlining 0.000 ms, Optimization 1.229 ms, Emission 17.204 ms, Total 20.105 ms
+ Execution Time: 882.712 ms
+(35 rows)
+
+Time: 883.257 ms
+=== 3) Same query with work_mem = 1MB: batches + disk
+SET
+Time: 0.037 ms
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=329863.81..387380.18 rows=190755 width=12) (actual time=686.665..784.636 rows=200000.00 loops=1)
+   Group Key: l_partkey
+   Buffers: shared hit=12295 read=106227, temp read=23967 written=42516
+   I/O Timings: shared read=2.634, temp read=20.026 write=86.581
+   ->  Gather Merge  (cost=329863.81..383183.57 rows=457812 width=12) (actual time=686.633..746.754 rows=599969.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=12295 read=106227, temp read=23967 written=42516
+         I/O Timings: shared read=2.634, temp read=20.026 write=86.581
+         ->  Sort  (cost=328863.79..329340.68 rows=190755 width=12) (actual time=674.835..687.187 rows=199989.67 loops=3)
+               Sort Key: l_partkey
+               Sort Method: external merge  Disk: 5120kB
+               Buffers: shared hit=12295 read=106227, temp read=23967 written=42516
+               I/O Timings: shared read=2.634, temp read=20.026 write=86.581
+               Worker 0:  Sort Method: external merge  Disk: 5120kB
+               Worker 1:  Sort Method: external merge  Disk: 5120kB
+               ->  Partial HashAggregate  (cost=284166.53..305609.28 rows=190755 width=12) (actual time=479.693..628.312 rows=199989.67 loops=3)
+                     Group Key: l_partkey
+                     Planned Partitions: 8  Batches: 9  Memory Usage: 2201kB  Disk Usage: 56448kB
+                     Buffers: shared hit=12281 read=106227, temp read=20136 written=38652
+                     I/O Timings: shared read=2.634, temp read=16.770 write=78.986
+                     Worker 0:  Batches: 9  Memory Usage: 2137kB  Disk Usage: 56304kB
+                     Worker 1:  Batches: 9  Memory Usage: 2137kB  Disk Usage: 56336kB
+                     ->  Parallel Seq Scan on lineitem  (cost=0.00..143513.06 rows=2500506 width=4) (actual time=0.033..79.649 rows=2000405.00 loops=3)
+                           Buffers: shared hit=12281 read=106227
+                           I/O Timings: shared read=2.634
+ Planning Time: 0.052 ms
+ JIT:
+   Functions: 33
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.593 ms (Deform 0.346 ms), Inlining 0.000 ms, Optimization 1.221 ms, Emission 16.993 ms, Total 19.806 ms
+ Execution Time: 792.362 ms
+(32 rows)
+
+Time: 792.643 ms
+RESET
+Time: 0.071 ms
+=== 4) Even higher cardinality (~1.5M groups), work_mem = 1MB
+SET
+Time: 0.063 ms
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=0.43..216062.20 rows=362947 width=16) (actual time=1.597..700.749 rows=1500000.00 loops=1)
+   Group Key: l_orderkey
+   Buffers: shared hit=106883 read=22610
+   I/O Timings: shared read=37.347
+   ->  Index Only Scan using lineitem_pkey on lineitem  (cost=0.43..182426.66 rows=6001215 width=8) (actual time=0.023..363.697 rows=6001215.00 loops=1)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=106883 read=22610
+         I/O Timings: shared read=37.347
+ Planning:
+   Buffers: shared hit=7 read=1
+   I/O Timings: shared read=0.005
+ Planning Time: 0.083 ms
+ JIT:
+   Functions: 3
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.138 ms (Deform 0.000 ms), Inlining 0.000 ms, Optimization 0.094 ms, Emission 1.473 ms, Total 1.705 ms
+ Execution Time: 729.639 ms
+(18 rows)
+
+Time: 730.205 ms
+RESET
+Time: 0.111 ms

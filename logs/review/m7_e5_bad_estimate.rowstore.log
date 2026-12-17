@@ -1,0 +1,134 @@
+# file:   sql/rowstore/m7_e5_bad_estimate.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:58:07-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.078 ms
+=== 1) Function on date column: bad estimate, watch estimated rows
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=118234.74..118234.75 rows=1 width=32) (actual time=404.927..410.596 rows=1.00 loops=1)
+   Buffers: shared hit=856048 read=155165 written=7
+   I/O Timings: shared read=283.708 write=0.151
+   ->  Gather  (cost=118234.52..118234.73 rows=2 width=32) (actual time=404.692..410.570 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=856048 read=155165 written=7
+         I/O Timings: shared read=283.708 write=0.151
+         ->  Partial Aggregate  (cost=117234.52..117234.53 rows=1 width=32) (actual time=393.677..393.678 rows=1.00 loops=3)
+               Buffers: shared hit=856048 read=155165 written=7
+               I/O Timings: shared read=283.708 write=0.151
+               ->  Nested Loop  (cost=0.43..117140.75 rows=12502 width=12) (actual time=5.168..337.399 rows=304642.33 loops=3)
+                     Buffers: shared hit=856048 read=155165 written=7
+                     I/O Timings: shared read=283.708 write=0.151
+                     ->  Parallel Seq Scan on orders o  (cost=0.00..36279.00 rows=3125 width=8) (actual time=5.117..71.388 rows=76212.33 loops=3)
+                           Filter: (EXTRACT(year FROM o_orderdate) = '1995'::numeric)
+                           Rows Removed by Filter: 423788
+                           Buffers: shared read=26904
+                           I/O Timings: shared read=0.730
+                     ->  Index Scan using lineitem_pkey on lineitem l  (cost=0.43..25.71 rows=17 width=20) (actual time=0.002..0.003 rows=4.00 loops=228637)
+                           Index Cond: (l_orderkey = o.o_orderkey)
+                           Index Searches: 228637
+                           Buffers: shared hit=856048 read=128261 written=7
+                           I/O Timings: shared read=282.978 write=0.151
+ Planning:
+   Buffers: shared hit=221 read=16
+   I/O Timings: shared read=0.056
+ Planning Time: 0.892 ms
+ JIT:
+   Functions: 29
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.403 ms (Deform 0.476 ms), Inlining 0.000 ms, Optimization 0.784 ms, Emission 14.401 ms, Total 16.588 ms
+ Execution Time: 422.838 ms
+(33 rows)
+
+Time: 425.682 ms
+=== 2) Rewrite as a sargable range: accurate estimate, same result
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=191302.27..191302.28 rows=1 width=32) (actual time=362.055..367.696 rows=1.00 loops=1)
+   Buffers: shared hit=11364 read=134048
+   I/O Timings: shared read=4.255
+   ->  Gather  (cost=191302.04..191302.25 rows=2 width=32) (actual time=361.941..367.684 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=11364 read=134048
+         I/O Timings: shared read=4.255
+         ->  Partial Aggregate  (cost=190302.04..190302.05 rows=1 width=32) (actual time=350.655..350.657 rows=1.00 loops=3)
+               Buffers: shared hit=11364 read=134048
+               I/O Timings: shared read=4.255
+               ->  Parallel Hash Join  (cost=37439.46..187516.38 rows=371422 width=12) (actual time=45.085..300.242 rows=304642.33 loops=3)
+                     Hash Cond: (l.l_orderkey = o.o_orderkey)
+                     Buffers: shared hit=11364 read=134048
+                     I/O Timings: shared read=4.255
+                     ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=20) (actual time=0.012..73.654 rows=2000405.00 loops=3)
+                           Buffers: shared hit=11082 read=107426
+                           I/O Timings: shared read=3.473
+                     ->  Parallel Hash  (cost=36279.00..36279.00 rows=92837 width=8) (actual time=44.710..44.710 rows=76212.33 loops=3)
+                           Buckets: 262144  Batches: 1  Memory Usage: 11040kB
+                           Buffers: shared hit=282 read=26622
+                           I/O Timings: shared read=0.781
+                           ->  Parallel Seq Scan on orders o  (cost=0.00..36279.00 rows=92837 width=8) (actual time=5.828..33.034 rows=76212.33 loops=3)
+                                 Filter: ((o_orderdate >= '1995-01-01'::date) AND (o_orderdate < '1996-01-01'::date))
+                                 Rows Removed by Filter: 423788
+                                 Buffers: shared hit=282 read=26622
+                                 I/O Timings: shared read=0.781
+ Planning:
+   Buffers: shared hit=9 read=18
+   I/O Timings: shared read=0.042
+ Planning Time: 0.248 ms
+ JIT:
+   Functions: 44
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.710 ms (Deform 0.624 ms), Inlining 0.000 ms, Optimization 0.880 ms, Emission 16.573 ms, Total 19.164 ms
+ Execution Time: 368.277 ms
+(36 rows)
+
+Time: 368.887 ms
+=== 3) Same range query with nested loop disabled: what does hash cost?
+SET
+Time: 0.036 ms
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=191302.27..191302.28 rows=1 width=32) (actual time=362.574..368.317 rows=1.00 loops=1)
+   Buffers: shared hit=11985 read=133427
+   I/O Timings: shared read=3.893
+   ->  Gather  (cost=191302.04..191302.25 rows=2 width=32) (actual time=362.254..368.305 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=11985 read=133427
+         I/O Timings: shared read=3.893
+         ->  Partial Aggregate  (cost=190302.04..190302.05 rows=1 width=32) (actual time=351.407..351.409 rows=1.00 loops=3)
+               Buffers: shared hit=11985 read=133427
+               I/O Timings: shared read=3.893
+               ->  Parallel Hash Join  (cost=37439.46..187516.38 rows=371422 width=12) (actual time=45.229..301.023 rows=304642.33 loops=3)
+                     Hash Cond: (l.l_orderkey = o.o_orderkey)
+                     Buffers: shared hit=11985 read=133427
+                     I/O Timings: shared read=3.893
+                     ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=20) (actual time=0.014..73.400 rows=2000405.00 loops=3)
+                           Buffers: shared hit=11421 read=107087
+                           I/O Timings: shared read=3.187
+                     ->  Parallel Hash  (cost=36279.00..36279.00 rows=92837 width=8) (actual time=44.854..44.855 rows=76212.33 loops=3)
+                           Buckets: 262144  Batches: 1  Memory Usage: 11040kB
+                           Buffers: shared hit=564 read=26340
+                           I/O Timings: shared read=0.706
+                           ->  Parallel Seq Scan on orders o  (cost=0.00..36279.00 rows=92837 width=8) (actual time=5.840..33.196 rows=76212.33 loops=3)
+                                 Filter: ((o_orderdate >= '1995-01-01'::date) AND (o_orderdate < '1996-01-01'::date))
+                                 Rows Removed by Filter: 423788
+                                 Buffers: shared hit=564 read=26340
+                                 I/O Timings: shared read=0.706
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.182 ms
+ JIT:
+   Functions: 44
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 1.692 ms (Deform 0.634 ms), Inlining 0.000 ms, Optimization 0.860 ms, Emission 16.621 ms, Total 19.174 ms
+ Execution Time: 368.931 ms
+(35 rows)
+
+Time: 369.371 ms
+RESET
+Time: 0.031 ms

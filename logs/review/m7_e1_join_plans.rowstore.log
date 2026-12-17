@@ -1,0 +1,164 @@
+# file:   sql/rowstore/m7_e1_join_plans.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:56-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.055 ms
+=== 1) Selective lookup -> Nested Loop + Index Scans
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.85..16.88 rows=1 width=39) (actual time=0.045..0.046 rows=1.00 loops=1)
+   Buffers: shared hit=5 read=6
+   I/O Timings: shared read=0.019
+   ->  Index Scan using orders_pkey on orders o  (cost=0.43..8.45 rows=1 width=24) (actual time=0.030..0.030 rows=1.00 loops=1)
+         Index Cond: (o_orderkey = 123456)
+         Index Searches: 1
+         Buffers: shared hit=3 read=4
+         I/O Timings: shared read=0.013
+   ->  Index Scan using customer_pkey on customer c  (cost=0.42..8.44 rows=1 width=23) (actual time=0.012..0.012 rows=1.00 loops=1)
+         Index Cond: (c_custkey = o.o_custkey)
+         Index Searches: 1
+         Buffers: shared hit=2 read=2
+         I/O Timings: shared read=0.006
+ Planning:
+   Buffers: shared hit=189 read=31 dirtied=1
+   I/O Timings: shared read=0.121
+ Planning Time: 0.821 ms
+ Execution Time: 0.108 ms
+(18 rows)
+
+Time: 1.503 ms
+=== 2) Two large tables -> Parallel Hash Join (default work_mem)
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=219837.33..219837.34 rows=1 width=8) (actual time=638.934..650.326 rows=1.00 loops=1)
+   Buffers: shared hit=8 read=122604, temp read=25367 written=25504
+   I/O Timings: shared read=19.300, temp read=22.057 write=50.217
+   ->  Gather  (cost=219837.11..219837.32 rows=2 width=8) (actual time=638.561..650.309 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=8 read=122604, temp read=25367 written=25504
+         I/O Timings: shared read=19.300, temp read=22.057 write=50.217
+         ->  Partial Aggregate  (cost=218837.11..218837.12 rows=1 width=8) (actual time=627.681..627.683 rows=1.00 loops=3)
+               Buffers: shared hit=8 read=122604, temp read=25367 written=25504
+               I/O Timings: shared read=19.300, temp read=22.057 write=50.217
+               ->  Parallel Hash Join  (cost=40530.93..212585.85 rows=2500506 width=0) (actual time=358.967..571.812 rows=2000405.00 loops=3)
+                     Hash Cond: (l.l_orderkey = o.o_orderkey)
+                     Buffers: shared hit=8 read=122604, temp read=25367 written=25504
+                     I/O Timings: shared read=19.300, temp read=22.057 write=50.217
+                     ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=8) (actual time=0.079..111.312 rows=2000405.00 loops=3)
+                           Buffers: shared read=118508
+                           I/O Timings: shared read=4.075
+                     ->  Parallel Hash  (cost=30276.43..30276.43 rows=625000 width=8) (actual time=83.239..83.240 rows=500000.00 loops=3)
+                           Buckets: 262144  Batches: 16  Memory Usage: 5760kB
+                           Buffers: shared hit=8 read=4096, temp written=4884
+                           I/O Timings: shared read=15.225, temp write=9.325
+                           ->  Parallel Index Only Scan using orders_pkey on orders o  (cost=0.43..30276.43 rows=625000 width=8) (actual time=0.036..35.902 rows=500000.00 loops=3)
+                                 Heap Fetches: 0
+                                 Index Searches: 1
+                                 Buffers: shared hit=8 read=4096
+                                 I/O Timings: shared read=15.225
+ Planning:
+   Buffers: shared hit=113 read=16
+   I/O Timings: shared read=0.720
+ Planning Time: 1.101 ms
+ JIT:
+   Functions: 29
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.900 ms (Deform 0.167 ms), Inlining 0.000 ms, Optimization 0.657 ms, Emission 11.098 ms, Total 12.655 ms
+ Execution Time: 662.584 ms
+(36 rows)
+
+Time: 664.002 ms
+=== 3) work_mem = 1MB -> hash spills to batches on disk
+SET
+Time: 0.037 ms
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=219837.33..219837.34 rows=1 width=8) (actual time=596.496..611.100 rows=1.00 loops=1)
+   Buffers: shared hit=4448 read=118164, temp read=25756 written=26440
+   I/O Timings: shared read=3.021, temp read=20.661 write=57.725
+   ->  Gather  (cost=219837.11..219837.32 rows=2 width=8) (actual time=596.359..611.092 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=4448 read=118164, temp read=25756 written=26440
+         I/O Timings: shared read=3.021, temp read=20.661 write=57.725
+         ->  Partial Aggregate  (cost=218837.11..218837.12 rows=1 width=8) (actual time=585.940..585.967 rows=1.00 loops=3)
+               Buffers: shared hit=4448 read=118164, temp read=25756 written=26440
+               I/O Timings: shared read=3.021, temp read=20.661 write=57.725
+               ->  Parallel Hash Join  (cost=40530.93..212585.85 rows=2500506 width=0) (actual time=349.357..530.580 rows=2000405.00 loops=3)
+                     Hash Cond: (l.l_orderkey = o.o_orderkey)
+                     Buffers: shared hit=4448 read=118164, temp read=25756 written=26440
+                     I/O Timings: shared read=3.021, temp read=20.661 write=57.725
+                     ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=8) (actual time=0.095..112.099 rows=2000405.00 loops=3)
+                           Buffers: shared hit=344 read=118164
+                           I/O Timings: shared read=3.021
+                     ->  Parallel Hash  (cost=30276.43..30276.43 rows=625000 width=8) (actual time=73.533..73.533 rows=500000.00 loops=3)
+                           Buckets: 65536  Batches: 64  Memory Usage: 1472kB
+                           Buffers: shared hit=4104, temp written=5516
+                           I/O Timings: temp write=11.143
+                           ->  Parallel Index Only Scan using orders_pkey on orders o  (cost=0.43..30276.43 rows=625000 width=8) (actual time=0.023..27.869 rows=500000.00 loops=3)
+                                 Heap Fetches: 0
+                                 Index Searches: 1
+                                 Buffers: shared hit=4104
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.169 ms
+ JIT:
+   Functions: 29
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.865 ms (Deform 0.163 ms), Inlining 0.000 ms, Optimization 0.621 ms, Emission 9.379 ms, Total 10.864 ms
+ Execution Time: 611.486 ms
+(34 rows)
+
+Time: 612.027 ms
+RESET
+Time: 0.033 ms
+=== 4) Hash join disabled -> Merge Join over PK-ordered Index Only Scans
+SET
+Time: 0.015 ms
+SET
+Time: 0.021 ms
+                                                                                      QUERY PLAN                                                                                      
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=228702.90..228702.91 rows=1 width=8) (actual time=455.376..460.707 rows=1.00 loops=1)
+   Buffers: shared hit=118885 read=22994
+   I/O Timings: shared read=61.581
+   ->  Gather  (cost=228702.68..228702.89 rows=2 width=8) (actual time=455.255..460.698 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=118885 read=22994
+         I/O Timings: shared read=61.581
+         ->  Partial Aggregate  (cost=227702.68..227702.69 rows=1 width=8) (actual time=444.825..444.826 rows=1.00 loops=3)
+               Buffers: shared hit=118885 read=22994
+               I/O Timings: shared read=61.581
+               ->  Merge Join  (cost=9.59..221451.42 rows=2500506 width=0) (actual time=3.262..389.359 rows=2000405.00 loops=3)
+                     Merge Cond: (l.l_orderkey = o.o_orderkey)
+                     Buffers: shared hit=118885 read=22994
+                     I/O Timings: shared read=61.581
+                     ->  Parallel Index Only Scan using lineitem_pkey on lineitem l  (cost=0.43..147419.57 rows=2500506 width=8) (actual time=0.023..137.465 rows=2000405.00 loops=3)
+                           Heap Fetches: 0
+                           Index Searches: 1
+                           Buffers: shared hit=106577 read=22994
+                           I/O Timings: shared read=61.581
+                     ->  Index Only Scan using orders_pkey on orders o  (cost=0.43..39026.43 rows=1500000 width=8) (actual time=0.026..76.434 rows=1499968.33 loops=3)
+                           Heap Fetches: 0
+                           Index Searches: 3
+                           Buffers: shared hit=12308
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.169 ms
+ JIT:
+   Functions: 17
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.680 ms (Deform 0.000 ms), Inlining 0.000 ms, Optimization 0.389 ms, Emission 6.358 ms, Total 7.427 ms
+ Execution Time: 460.982 ms
+(32 rows)
+
+Time: 461.408 ms
+RESET
+Time: 0.033 ms
+RESET
+Time: 0.040 ms

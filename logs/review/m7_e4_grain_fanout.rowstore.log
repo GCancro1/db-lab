@@ -1,0 +1,148 @@
+# file:   sql/rowstore/m7_e4_grain_fanout.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:59-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.054 ms
+=== Baseline: true lineitem row count and revenue
+ line_rows |  true_revenue   
+-----------+-----------------
+   6001215 | 218102223885.00
+(1 row)
+
+Time: 401.208 ms
+=== 1) WRONG grain: join on partkey only -> 4x fan-out
+ joined_rows | distorted_revenue 
+-------------+-------------------
+    24004860 |   872408895540.00
+(1 row)
+
+Time: 2027.956 ms (00:02.028)
+=== 1 plan) Why: Hash Join on partkey only, 6M x 800k -> ~24M
+                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=263772.09..263772.10 rows=1 width=8) (actual time=1163.480..1172.799 rows=1.00 loops=1)
+   Buffers: shared hit=11198 read=109501, temp read=19663 written=19724
+   I/O Timings: shared read=3.946, temp read=18.659 write=37.843
+   ->  Gather  (cost=263771.88..263772.09 rows=2 width=8) (actual time=1163.195..1172.789 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=11198 read=109501, temp read=19663 written=19724
+         I/O Timings: shared read=3.946, temp read=18.659 write=37.843
+         ->  Partial Aggregate  (cost=262771.88..262771.89 rows=1 width=8) (actual time=1152.409..1152.411 rows=1.00 loops=3)
+               Buffers: shared hit=11198 read=109501, temp read=19663 written=19724
+               I/O Timings: shared read=3.946, temp read=18.659 write=37.843
+               ->  Parallel Hash Join  (cost=21672.37..238680.02 rows=9636744 width=0) (actual time=295.642..934.422 rows=8001620.00 loops=3)
+                     Hash Cond: (l.l_partkey = ps.ps_partkey)
+                     Buffers: shared hit=11198 read=109501, temp read=19663 written=19724
+                     I/O Timings: shared read=3.946, temp read=18.659 write=37.843
+                     ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=4) (actual time=0.085..113.693 rows=2000405.00 loops=3)
+                           Buffers: shared hit=9007 read=109501
+                           I/O Timings: shared read=3.946
+                     ->  Parallel Hash  (cost=16202.70..16202.70 rows=333333 width=4) (actual time=39.643..39.643 rows=266666.67 loops=3)
+                           Buckets: 262144  Batches: 8  Memory Usage: 6016kB
+                           Buffers: shared hit=2191, temp written=2084
+                           I/O Timings: temp write=3.761
+                           ->  Parallel Index Only Scan using partsupp_pkey on partsupp ps  (cost=0.42..16202.70 rows=333333 width=4) (actual time=3.608..20.371 rows=266666.67 loops=3)
+                                 Heap Fetches: 0
+                                 Index Searches: 1
+                                 Buffers: shared hit=2191
+ Planning:
+   Buffers: shared hit=8
+ Planning Time: 0.144 ms
+ JIT:
+   Functions: 32
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.911 ms (Deform 0.184 ms), Inlining 0.000 ms, Optimization 0.652 ms, Emission 10.240 ms, Total 11.803 ms
+ Execution Time: 1173.203 ms
+(34 rows)
+
+Time: 1173.690 ms (00:01.174)
+=== 2) Correct grain: join on (partkey, suppkey) -> 6M rows
+ joined_rows |  true_revenue   
+-------------+-----------------
+     6001215 | 218102223885.00
+(1 row)
+
+Time: 1050.538 ms (00:01.051)
+=== 3) Semi-join EXISTS: each part at most once (200k rows)
+                                                                              QUERY PLAN                                                                              
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=201331.05..201331.06 rows=1 width=8) (actual time=393.936..406.546 rows=1.00 loops=1)
+   Buffers: shared hit=9579 read=109481, temp read=18101 written=18436
+   I/O Timings: shared read=5.612, temp read=19.511 write=41.349
+   ->  Gather  (cost=201330.83..201331.04 rows=2 width=8) (actual time=393.583..406.539 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=9579 read=109481, temp read=18101 written=18436
+         I/O Timings: shared read=5.612, temp read=19.511 write=41.349
+         ->  Partial Aggregate  (cost=200330.83..200330.84 rows=1 width=8) (actual time=382.647..382.670 rows=1.00 loops=3)
+               Buffers: shared hit=9579 read=109481, temp read=18101 written=18436
+               I/O Timings: shared read=5.612, temp read=19.511 write=41.349
+               ->  Parallel Hash Semi Join  (cost=184537.81..200132.13 rows=79481 width=0) (actual time=286.636..380.746 rows=66666.67 loops=3)
+                     Hash Cond: (p.p_partkey = l.l_partkey)
+                     Buffers: shared hit=9579 read=109481, temp read=18101 written=18436
+                     I/O Timings: shared read=5.612, temp read=19.511 write=41.349
+                     ->  Parallel Index Only Scan using part_pkey on part p  (cost=0.42..4071.77 rows=83333 width=4) (actual time=0.047..5.919 rows=66666.67 loops=3)
+                           Heap Fetches: 0
+                           Index Searches: 1
+                           Buffers: shared hit=7 read=545
+                           I/O Timings: shared read=2.923
+                     ->  Parallel Hash  (cost=143513.06..143513.06 rows=2500506 width=4) (actual time=267.848..267.849 rows=2000405.00 loops=3)
+                           Buckets: 262144  Batches: 64  Memory Usage: 5856kB
+                           Buffers: shared hit=9572 read=108936, temp written=17668
+                           I/O Timings: shared read=2.689, temp write=39.325
+                           ->  Parallel Seq Scan on lineitem l  (cost=0.00..143513.06 rows=2500506 width=4) (actual time=3.651..119.110 rows=2000405.00 loops=3)
+                                 Buffers: shared hit=9572 read=108936
+                                 I/O Timings: shared read=2.689
+ Planning:
+   Buffers: shared hit=21 read=8 dirtied=1
+   I/O Timings: shared read=5.571
+ Planning Time: 5.859 ms
+ JIT:
+   Functions: 29
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.877 ms (Deform 0.169 ms), Inlining 0.000 ms, Optimization 0.731 ms, Emission 10.233 ms, Total 11.841 ms
+ Execution Time: 406.974 ms
+(36 rows)
+
+Time: 413.237 ms
+=== 4) JOIN + COUNT(DISTINCT): dedupes 6M joined rows after the fact
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1120210.67..1120210.68 rows=1 width=8) (actual time=2663.637..2663.640 rows=1.00 loops=1)
+   Buffers: shared hit=10407 read=108654, temp read=26695 written=26729
+   I/O Timings: shared read=2.703, temp read=22.772 write=47.585
+   ->  Sort  (cost=1090204.59..1105207.63 rows=6001215 width=4) (actual time=2256.103..2515.470 rows=6001215.00 loops=1)
+         Sort Key: p.p_partkey
+         Sort Method: external merge  Disk: 70568kB
+         Buffers: shared hit=10407 read=108654, temp read=26695 written=26729
+         I/O Timings: shared read=2.703, temp read=22.772 write=47.585
+         ->  Hash Join  (cost=8520.43..250462.11 rows=6001215 width=4) (actual time=93.856..1304.105 rows=6001215.00 loops=1)
+               Hash Cond: (l.l_partkey = p.p_partkey)
+               Buffers: shared hit=10404 read=108654, temp read=9064 written=9064
+               I/O Timings: shared read=2.703, temp read=7.922 write=18.985
+               ->  Seq Scan on lineitem l  (cost=0.00..178520.15 rows=6001215 width=4) (actual time=68.240..339.210 rows=6001215.00 loops=1)
+                     Buffers: shared hit=9854 read=108654
+                     I/O Timings: shared read=2.703
+               ->  Hash  (cost=5238.43..5238.43 rows=200000 width=4) (actual time=25.096..25.098 rows=200000.00 loops=1)
+                     Buckets: 262144  Batches: 2  Memory Usage: 5574kB
+                     Buffers: shared hit=550, temp written=292
+                     I/O Timings: temp write=0.565
+                     ->  Index Only Scan using part_pkey on part p  (cost=0.42..5238.43 rows=200000 width=4) (actual time=0.031..9.915 rows=200000.00 loops=1)
+                           Heap Fetches: 0
+                           Index Searches: 1
+                           Buffers: shared hit=550
+ Planning:
+   Buffers: shared hit=11
+ Planning Time: 0.153 ms
+ JIT:
+   Functions: 11
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.290 ms (Deform 0.086 ms), Inlining 35.009 ms, Optimization 20.699 ms, Emission 12.545 ms, Total 68.542 ms
+ Execution Time: 2666.939 ms
+(31 rows)
+
+Time: 2667.434 ms (00:02.667)

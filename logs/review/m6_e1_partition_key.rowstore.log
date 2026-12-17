@@ -1,0 +1,530 @@
+# file:   sql/rowstore/m6_e1_partition_key.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:57:23-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.057 ms
+psql:<stdin>:24: NOTICE:  table "orders_part_month" does not exist, skipping
+DROP TABLE
+Time: 0.109 ms
+CREATE TABLE
+Time: 4.267 ms
+DO
+Time: 37.995 ms
+INSERT 0 1500000
+Time: 1661.686 ms (00:01.662)
+ANALYZE
+Time: 4293.332 ms (00:04.293)
+=== Setup: parent has 84 monthly partitions, 1.5M rows
+ partitions 
+------------
+         84
+(1 row)
+
+Time: 0.863 ms
+=== 1) Base orders: date range (Mar 1995) = full table scan
+                                                               QUERY PLAN                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=37299.62..37299.63 rows=1 width=8) (actual time=27.112..28.564 rows=1.00 loops=1)
+   Buffers: shared read=26904
+   I/O Timings: shared read=0.704
+   ->  Gather  (cost=37299.40..37299.61 rows=2 width=8) (actual time=27.107..28.561 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared read=26904
+         I/O Timings: shared read=0.704
+         ->  Partial Aggregate  (cost=36299.40..36299.42 rows=1 width=8) (actual time=24.741..24.741 rows=1.00 loops=3)
+               Buffers: shared read=26904
+               I/O Timings: shared read=0.704
+               ->  Parallel Seq Scan on orders  (cost=0.00..36279.00 rows=8162 width=0) (actual time=0.029..24.488 rows=6437.67 loops=3)
+                     Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
+                     Rows Removed by Filter: 493562
+                     Buffers: shared read=26904
+                     I/O Timings: shared read=0.704
+ Planning:
+   Buffers: shared hit=5 read=1
+   I/O Timings: shared read=0.002
+ Planning Time: 0.053 ms
+ Execution Time: 28.592 ms
+(21 rows)
+
+Time: 28.834 ms
+=== 2) Partitioned: same date range -> one partition pruned in
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=683.98..683.99 rows=1 width=8) (actual time=2.021..2.021 rows=1.00 loops=1)
+   Buffers: shared hit=202 read=144
+   I/O Timings: shared read=0.068
+   ->  Seq Scan on orders_part_month_1995_03 orders_part_month  (cost=0.00..635.69 rows=19313 width=0) (actual time=0.028..1.479 rows=19313.00 loops=1)
+         Filter: ((o_orderdate >= '1995-03-01'::date) AND (o_orderdate < '1995-04-01'::date))
+         Buffers: shared hit=202 read=144
+         I/O Timings: shared read=0.068
+ Planning:
+   Buffers: shared hit=292 read=3
+   I/O Timings: shared read=0.012
+ Planning Time: 0.876 ms
+ Execution Time: 2.033 ms
+(12 rows)
+
+Time: 3.109 ms
+=== 3) Base orders: non-key predicate o_custkey = 3451
+                                                             QUERY PLAN                                                             
+------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=35716.73..35716.74 rows=1 width=8) (actual time=22.923..24.484 rows=1.00 loops=1)
+   Buffers: shared hit=282 read=26622 written=13
+   I/O Timings: shared read=0.763 write=0.075
+   ->  Gather  (cost=35716.52..35716.73 rows=2 width=8) (actual time=22.805..24.480 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=282 read=26622 written=13
+         I/O Timings: shared read=0.763 write=0.075
+         ->  Partial Aggregate  (cost=34716.52..34716.53 rows=1 width=8) (actual time=20.900..20.901 rows=1.00 loops=3)
+               Buffers: shared hit=282 read=26622 written=13
+               I/O Timings: shared read=0.763 write=0.075
+               ->  Parallel Seq Scan on orders  (cost=0.00..34716.50 rows=7 width=0) (actual time=0.754..20.894 rows=13.67 loops=3)
+                     Filter: (o_custkey = 3451)
+                     Rows Removed by Filter: 499986
+                     Buffers: shared hit=282 read=26622 written=13
+                     I/O Timings: shared read=0.763 write=0.075
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.035 ms
+ Execution Time: 24.507 ms
+(20 rows)
+
+Time: 24.715 ms
+=== 4) Partitioned: non-key predicate -> Append touches all partitions
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate (actual time=51.409..54.447 rows=1.00 loops=1)
+   Buffers: shared hit=7456 read=19389 written=11785
+   I/O Timings: shared read=6.812 write=23.604
+   ->  Gather (actual time=51.128..54.440 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=7456 read=19389 written=11785
+         I/O Timings: shared read=6.812 write=23.604
+         ->  Partial Aggregate (actual time=46.977..46.990 rows=1.00 loops=3)
+               Buffers: shared hit=7456 read=19389 written=11785
+               I/O Timings: shared read=6.812 write=23.604
+               ->  Parallel Append (actual time=4.461..46.968 rows=13.67 loops=3)
+                     Buffers: shared hit=7456 read=19389 written=11785
+                     I/O Timings: shared read=6.812 write=23.604
+                     ->  Seq Scan on orders_part_month_1998_09 orders_part_month_81 (actual time=0.011..0.011 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                     ->  Seq Scan on orders_part_month_1998_10 orders_part_month_82 (actual time=0.009..0.009 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                     ->  Seq Scan on orders_part_month_1998_11 orders_part_month_83 (actual time=0.004..0.005 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                     ->  Seq Scan on orders_part_month_1998_12 orders_part_month_84 (actual time=0.004..0.004 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                     ->  Parallel Seq Scan on orders_part_month_1996_08 orders_part_month_56 (actual time=2.428..2.429 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19724
+                           Buffers: shared hit=206 read=147 written=119
+                           I/O Timings: shared read=0.123 write=0.293
+                     ->  Parallel Seq Scan on orders_part_month_1994_03 orders_part_month_27 (actual time=2.436..2.436 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19546
+                           Buffers: shared hit=146 read=204 written=120
+                           I/O Timings: shared read=0.118 write=0.307
+                     ->  Parallel Seq Scan on orders_part_month_1994_01 orders_part_month_25 (actual time=1.756..1.756 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19502
+                           Buffers: shared hit=145 read=205 written=70
+                           I/O Timings: shared read=0.082 write=0.210
+                     ->  Parallel Seq Scan on orders_part_month_1997_05 orders_part_month_65 (actual time=0.271..1.908 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19518
+                           Buffers: shared hit=191 read=158 written=64
+                           I/O Timings: shared read=0.111 write=0.211
+                     ->  Parallel Seq Scan on orders_part_month_1995_10 orders_part_month_46 (actual time=2.182..2.182 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19502
+                           Buffers: shared hit=175 read=174 written=152
+                           I/O Timings: shared read=0.072 write=0.351
+                     ->  Parallel Seq Scan on orders_part_month_1995_01 orders_part_month_37 (actual time=2.232..2.232 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19472
+                           Buffers: shared hit=174 read=175 written=167
+                           I/O Timings: shared read=0.091 write=0.385
+                     ->  Parallel Seq Scan on orders_part_month_1997_12 orders_part_month_72 (actual time=1.483..2.056 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19449
+                           Buffers: shared hit=162 read=187 written=187
+                           I/O Timings: shared read=0.073 write=0.360
+                     ->  Parallel Seq Scan on orders_part_month_1995_07 orders_part_month_43 (actual time=2.137..2.138 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19471
+                           Buffers: shared hit=158 read=190 written=190
+                           I/O Timings: shared read=0.075 write=0.377
+                     ->  Parallel Seq Scan on orders_part_month_1998_03 orders_part_month_75 (actual time=0.688..2.200 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19461
+                           Buffers: shared hit=145 read=203 written=182
+                           I/O Timings: shared read=0.080 write=0.366
+                     ->  Parallel Seq Scan on orders_part_month_1995_08 orders_part_month_44 (actual time=2.125..2.125 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19460
+                           Buffers: shared hit=144 read=204 written=159
+                           I/O Timings: shared read=0.088 write=0.323
+                     ->  Parallel Seq Scan on orders_part_month_1992_12 orders_part_month_12 (actual time=1.407..1.408 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19439
+                           Buffers: shared hit=142 read=206 written=21
+                           I/O Timings: shared read=0.067 write=0.074
+                     ->  Parallel Seq Scan on orders_part_month_1998_05 orders_part_month_77 (actual time=0.064..1.482 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19430
+                           Buffers: shared hit=142 read=206 written=28
+                           I/O Timings: shared read=0.098 write=0.091
+                     ->  Parallel Seq Scan on orders_part_month_1997_07 orders_part_month_67 (actual time=1.422..1.422 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19431
+                           Buffers: shared hit=144 read=204 written=44
+                           I/O Timings: shared read=0.068 write=0.101
+                     ->  Parallel Seq Scan on orders_part_month_1994_08 orders_part_month_32 (actual time=1.545..1.545 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19422
+                           Buffers: shared hit=144 read=204 written=42
+                           I/O Timings: shared read=0.103 write=0.113
+                     ->  Parallel Seq Scan on orders_part_month_1994_12 orders_part_month_36 (actual time=1.583..1.583 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19384
+                           Buffers: shared hit=140 read=207 written=59
+                           I/O Timings: shared read=0.085 write=0.146
+                     ->  Parallel Seq Scan on orders_part_month_1998_01 orders_part_month_73 (actual time=0.894..1.839 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19379
+                           Buffers: shared hit=137 read=210 written=109
+                           I/O Timings: shared read=0.087 write=0.267
+                     ->  Parallel Seq Scan on orders_part_month_1992_03 orders_part_month_3 (actual time=1.606..1.606 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19353
+                           Buffers: shared hit=140 read=207 written=81
+                           I/O Timings: shared read=0.081 write=0.172
+                     ->  Parallel Seq Scan on orders_part_month_1998_07 orders_part_month_79 (actual time=0.859..1.708 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19372
+                           Buffers: shared hit=134 read=212 written=105
+                           I/O Timings: shared read=0.072 write=0.281
+                     ->  Parallel Seq Scan on orders_part_month_1995_05 orders_part_month_41 (actual time=1.685..1.686 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19342
+                           Buffers: shared hit=133 read=213 written=99
+                           I/O Timings: shared read=0.070 write=0.323
+                     ->  Parallel Seq Scan on orders_part_month_1997_10 orders_part_month_70 (actual time=1.501..1.501 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19337
+                           Buffers: shared hit=136 read=210 written=26
+                           I/O Timings: shared read=0.097 write=0.052
+                     ->  Parallel Seq Scan on orders_part_month_1992_01 orders_part_month_1 (actual time=0.702..1.217 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19328
+                           Buffers: shared hit=133 read=213 written=14
+                           I/O Timings: shared read=0.070 write=0.025
+                     ->  Parallel Seq Scan on orders_part_month_1997_08 orders_part_month_68 (actual time=0.518..1.297 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19329
+                           Buffers: shared hit=132 read=214 written=13
+                           I/O Timings: shared read=0.084 write=0.041
+                     ->  Parallel Seq Scan on orders_part_month_1993_07 orders_part_month_19 (actual time=0.026..1.205 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19317
+                           Buffers: shared hit=132 read=214 written=4
+                           I/O Timings: shared read=0.072 write=0.016
+                     ->  Parallel Seq Scan on orders_part_month_1995_03 orders_part_month_39 (actual time=0.137..1.223 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19312
+                           Buffers: shared hit=140 read=206 written=7
+                           I/O Timings: shared read=0.069 write=0.029
+                     ->  Parallel Seq Scan on orders_part_month_1996_10 orders_part_month_58 (actual time=1.750..1.750 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19308
+                           Buffers: shared hit=123 read=223 written=167
+                           I/O Timings: shared read=0.075 write=0.331
+                     ->  Parallel Seq Scan on orders_part_month_1993_01 orders_part_month_13 (actual time=1.462..2.019 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19317
+                           Buffers: shared hit=114 read=231 written=214
+                           I/O Timings: shared read=0.079 write=0.403
+                     ->  Parallel Seq Scan on orders_part_month_1996_12 orders_part_month_60 (actual time=1.920..1.921 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19284
+                           Buffers: shared hit=104 read=241 written=231
+                           I/O Timings: shared read=0.084 write=0.396
+                     ->  Parallel Seq Scan on orders_part_month_1994_07 orders_part_month_31 (actual time=2.062..2.062 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19281
+                           Buffers: shared hit=88 read=257 written=245
+                           I/O Timings: shared read=0.099 write=0.439
+                     ->  Parallel Seq Scan on orders_part_month_1992_10 orders_part_month_10 (actual time=2.095..2.095 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19272
+                           Buffers: shared hit=79 read=266 written=253
+                           I/O Timings: shared read=0.092 write=0.511
+                     ->  Parallel Seq Scan on orders_part_month_1992_07 orders_part_month_7 (actual time=1.834..2.190 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19260
+                           Buffers: shared hit=59 read=286 written=263
+                           I/O Timings: shared read=0.075 write=0.582
+                     ->  Parallel Seq Scan on orders_part_month_1994_05 orders_part_month_29 (actual time=1.586..1.872 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19257
+                           Buffers: shared hit=53 read=292 written=211
+                           I/O Timings: shared read=0.080 write=0.375
+                     ->  Parallel Seq Scan on orders_part_month_1993_03 orders_part_month_15 (actual time=1.995..1.995 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19255
+                           Buffers: shared hit=35 read=310 written=204
+                           I/O Timings: shared read=0.088 write=0.391
+                     ->  Parallel Seq Scan on orders_part_month_1993_10 orders_part_month_22 (actual time=2.150..2.150 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19239
+                           Buffers: shared hit=19 read=325 written=279
+                           I/O Timings: shared read=0.081 write=0.520
+                     ->  Parallel Seq Scan on orders_part_month_1996_01 orders_part_month_49 (actual time=2.181..2.203 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19216
+                           Buffers: shared read=344 written=226
+                           I/O Timings: shared read=0.081 write=0.477
+                     ->  Parallel Seq Scan on orders_part_month_1995_12 orders_part_month_48 (actual time=0.770..2.008 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19214
+                           Buffers: shared read=344 written=191
+                           I/O Timings: shared read=0.090 write=0.390
+                     ->  Parallel Seq Scan on orders_part_month_1993_08 orders_part_month_20 (actual time=1.740..1.740 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19206
+                           Buffers: shared read=344 written=46
+                           I/O Timings: shared read=0.084 write=0.117
+                     ->  Parallel Seq Scan on orders_part_month_1992_05 orders_part_month_5 (actual time=0.351..1.215 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19196
+                           Buffers: shared read=343 written=4
+                           I/O Timings: shared read=0.113 write=0.010
+                     ->  Parallel Seq Scan on orders_part_month_1996_07 orders_part_month_55 (actual time=1.783..1.783 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19196
+                           Buffers: shared read=343 written=116
+                           I/O Timings: shared read=0.094 write=0.264
+                     ->  Parallel Seq Scan on orders_part_month_1993_12 orders_part_month_24 (actual time=1.552..1.552 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19170
+                           Buffers: shared read=343 written=99
+                           I/O Timings: shared read=0.091 write=0.214
+                     ->  Parallel Seq Scan on orders_part_month_1996_05 orders_part_month_53 (actual time=0.791..2.294 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19161
+                           Buffers: shared read=343 written=320
+                           I/O Timings: shared read=0.074 write=0.605
+                     ->  Parallel Seq Scan on orders_part_month_1997_01 orders_part_month_61 (actual time=2.290..2.290 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19148
+                           Buffers: shared read=343 written=308
+                           I/O Timings: shared read=0.079 write=0.566
+                     ->  Parallel Seq Scan on orders_part_month_1996_03 orders_part_month_51 (actual time=2.274..2.274 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19102
+                           Buffers: shared read=341 written=326
+                           I/O Timings: shared read=0.078 write=0.577
+                     ->  Parallel Seq Scan on orders_part_month_1992_08 orders_part_month_8 (actual time=2.391..2.391 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19059
+                           Buffers: shared read=341 written=322
+                           I/O Timings: shared read=0.074 write=0.606
+                     ->  Parallel Seq Scan on orders_part_month_1997_03 orders_part_month_63 (actual time=2.285..2.285 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19052
+                           Buffers: shared read=341 written=315
+                           I/O Timings: shared read=0.091 write=0.568
+                     ->  Parallel Seq Scan on orders_part_month_1993_05 orders_part_month_17 (actual time=2.380..2.381 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19019
+                           Buffers: shared read=340 written=318
+                           I/O Timings: shared read=0.089 write=0.602
+                     ->  Parallel Seq Scan on orders_part_month_1994_10 orders_part_month_34 (actual time=0.303..2.062 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 19007
+                           Buffers: shared read=340 written=237
+                           I/O Timings: shared read=0.088 write=0.453
+                     ->  Parallel Seq Scan on orders_part_month_1997_06 orders_part_month_66 (actual time=0.482..2.116 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18950
+                           Buffers: shared read=339 written=213
+                           I/O Timings: shared read=0.122 write=0.424
+                     ->  Parallel Seq Scan on orders_part_month_1996_11 orders_part_month_59 (actual time=0.631..0.756 rows=0.67 loops=3)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 6307
+                           Buffers: shared read=338 written=317
+                           I/O Timings: shared read=0.161 write=0.596
+                     ->  Parallel Seq Scan on orders_part_month_1996_06 orders_part_month_54 (actual time=2.057..2.057 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18912
+                           Buffers: shared read=338 written=237
+                           I/O Timings: shared read=0.110 write=0.451
+                     ->  Parallel Seq Scan on orders_part_month_1995_04 orders_part_month_40 (actual time=2.232..2.232 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18901
+                           Buffers: shared read=338 written=315
+                           I/O Timings: shared read=0.084 write=0.576
+                     ->  Parallel Seq Scan on orders_part_month_1995_06 orders_part_month_42 (actual time=0.772..2.209 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18873
+                           Buffers: shared read=337 written=313
+                           I/O Timings: shared read=0.095 write=0.567
+                     ->  Parallel Seq Scan on orders_part_month_1997_04 orders_part_month_64 (actual time=2.332..2.332 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18864
+                           Buffers: shared read=337 written=318
+                           I/O Timings: shared read=0.105 write=0.603
+                     ->  Parallel Seq Scan on orders_part_month_1996_09 orders_part_month_57 (actual time=0.542..2.297 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18847
+                           Buffers: shared read=337 written=64
+                           I/O Timings: shared read=0.105 write=0.206
+                     ->  Parallel Seq Scan on orders_part_month_1994_11 orders_part_month_35 (actual time=0.938..1.571 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18826
+                           Buffers: shared read=337 written=93
+                           I/O Timings: shared read=0.077 write=0.209
+                     ->  Parallel Seq Scan on orders_part_month_1994_06 orders_part_month_30 (actual time=2.179..2.179 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18771
+                           Buffers: shared read=336 written=295
+                           I/O Timings: shared read=0.076 write=0.558
+                     ->  Parallel Seq Scan on orders_part_month_1993_06 orders_part_month_18 (actual time=1.828..1.828 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18755
+                           Buffers: shared hit=37 read=299 written=181
+                           I/O Timings: shared read=0.127 write=0.341
+                     ->  Parallel Seq Scan on orders_part_month_1995_09 orders_part_month_45 (actual time=2.042..2.042 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18746
+                           Buffers: shared hit=58 read=277 written=264
+                           I/O Timings: shared read=0.082 write=0.528
+                     ->  Parallel Seq Scan on orders_part_month_1996_04 orders_part_month_52 (actual time=1.478..1.866 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18700
+                           Buffers: shared hit=84 read=251 written=239
+                           I/O Timings: shared read=0.099 write=0.417
+                     ->  Parallel Seq Scan on orders_part_month_1993_09 orders_part_month_21 (actual time=1.765..1.765 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18693
+                           Buffers: shared hit=106 read=229 written=214
+                           I/O Timings: shared read=0.075 write=0.371
+                     ->  Parallel Seq Scan on orders_part_month_1998_04 orders_part_month_76 (actual time=1.002..1.364 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18676
+                           Buffers: shared hit=121 read=214 written=84
+                           I/O Timings: shared read=0.073 write=0.192
+                     ->  Parallel Seq Scan on orders_part_month_1994_09 orders_part_month_33 (actual time=1.034..1.058 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18680
+                           Buffers: shared hit=128 read=206 written=4
+                           I/O Timings: shared read=0.069 write=0.018
+                     ->  Parallel Seq Scan on orders_part_month_1993_04 orders_part_month_16 (actual time=1.075..1.075 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18660
+                           Buffers: shared hit=129 read=205 written=4
+                           I/O Timings: shared read=0.088 write=0.014
+                     ->  Parallel Seq Scan on orders_part_month_1993_11 orders_part_month_23 (actual time=1.166..1.248 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18658
+                           Buffers: shared hit=129 read=205 written=43
+                           I/O Timings: shared read=0.090 write=0.099
+                     ->  Parallel Seq Scan on orders_part_month_1992_06 orders_part_month_6 (actual time=1.435..1.435 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18640
+                           Buffers: shared hit=131 read=203 written=97
+                           I/O Timings: shared read=0.075 write=0.233
+                     ->  Parallel Seq Scan on orders_part_month_1995_11 orders_part_month_47 (actual time=1.299..1.299 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18619
+                           Buffers: shared hit=133 read=200 written=61
+                           I/O Timings: shared read=0.079 write=0.136
+                     ->  Parallel Seq Scan on orders_part_month_1994_04 orders_part_month_28 (actual time=0.508..1.253 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18613
+                           Buffers: shared hit=138 read=195 written=49
+                           I/O Timings: shared read=0.069 write=0.098
+                     ->  Parallel Seq Scan on orders_part_month_1992_04 orders_part_month_4 (actual time=0.045..1.215 rows=2.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18598
+                           Buffers: shared hit=135 read=198 written=35
+                           I/O Timings: shared read=0.071 write=0.071
+                     ->  Parallel Seq Scan on orders_part_month_1998_06 orders_part_month_78 (actual time=1.121..1.121 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18590
+                           Buffers: shared hit=136 read=197 written=18
+                           I/O Timings: shared read=0.084 write=0.048
+                     ->  Parallel Seq Scan on orders_part_month_1997_09 orders_part_month_69 (actual time=0.999..0.999 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18598
+                           Buffers: shared hit=138 read=194 written=14
+                           I/O Timings: shared read=0.074 write=0.032
+                     ->  Parallel Seq Scan on orders_part_month_1997_11 orders_part_month_71 (actual time=1.206..1.767 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18518
+                           Buffers: shared hit=141 read=190 written=190
+                           I/O Timings: shared read=0.074 write=0.334
+                     ->  Parallel Seq Scan on orders_part_month_1992_09 orders_part_month_9 (actual time=1.719..1.719 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18457
+                           Buffers: shared hit=137 read=193 written=193
+                           I/O Timings: shared read=0.081 write=0.367
+                     ->  Parallel Seq Scan on orders_part_month_1992_11 orders_part_month_11 (actual time=2.071..2.071 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18423
+                           Buffers: shared hit=138 read=192 written=172
+                           I/O Timings: shared read=0.074 write=0.375
+                     ->  Parallel Seq Scan on orders_part_month_1996_02 orders_part_month_50 (actual time=0.720..1.301 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18248
+                           Buffers: shared hit=175 read=152 written=88
+                           I/O Timings: shared read=0.102 write=0.171
+                     ->  Parallel Seq Scan on orders_part_month_1992_02 orders_part_month_2 (actual time=1.234..1.234 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 18058
+                           Buffers: shared hit=137 read=187 written=16
+                           I/O Timings: shared read=0.070 write=0.049
+                     ->  Parallel Seq Scan on orders_part_month_1995_02 orders_part_month_38 (actual time=1.541..1.541 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 17721
+                           Buffers: shared hit=186 read=131 written=118
+                           I/O Timings: shared read=0.098 write=0.226
+                     ->  Parallel Seq Scan on orders_part_month_1997_02 orders_part_month_62 (actual time=1.357..1.357 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 17584
+                           Buffers: shared hit=184 read=131 written=131
+                           I/O Timings: shared read=0.067 write=0.198
+                     ->  Parallel Seq Scan on orders_part_month_1998_02 orders_part_month_74 (actual time=1.251..1.251 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 17510
+                           Buffers: shared hit=179 read=134 written=133
+                           I/O Timings: shared read=0.067 write=0.200
+                     ->  Parallel Seq Scan on orders_part_month_1993_02 orders_part_month_14 (actual time=1.177..1.360 rows=1.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 17350
+                           Buffers: shared hit=152 read=159 written=159
+                           I/O Timings: shared read=0.071 write=0.242
+                     ->  Parallel Seq Scan on orders_part_month_1994_02 orders_part_month_26 (actual time=1.551..1.551 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 17301
+                           Buffers: shared hit=153 read=156 written=156
+                           I/O Timings: shared read=0.101 write=0.342
+                     ->  Parallel Seq Scan on orders_part_month_1998_08 orders_part_month_80 (actual time=0.060..0.060 rows=0.00 loops=1)
+                           Filter: (o_custkey = 3451)
+                           Rows Removed by Filter: 1199
+                           Buffers: shared hit=22
+ Planning:
+   Buffers: shared hit=1091
+ Planning Time: 3.993 ms
+ Execution Time: 54.793 ms
+(425 rows)
+
+Time: 59.703 ms
+DROP TABLE
+Time: 65.232 ms

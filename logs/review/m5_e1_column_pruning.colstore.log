@@ -1,0 +1,102 @@
+# file:   sql/colstore/m5_e1_column_pruning.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:57:22-05:00
+# commit: f723d70
+
+┌────────────────────────────────────────────────────────────────┐
+│                              step                              │
+│                            varchar                             │
+├────────────────────────────────────────────────────────────────┤
+│ === 1) Parquet column sizes (compressed / uncompressed MB) === │
+└────────────────────────────────────────────────────────────────┘
+┌─────────────────┬───────────────┬─────────────────┐
+│ path_in_schema  │ compressed_mb │ uncompressed_mb │
+│     varchar     │    double     │     double      │
+├─────────────────┼───────────────┼─────────────────┤
+│ l_comment       │         77.04 │           183.0 │
+│ l_extendedprice │          31.0 │           48.01 │
+│ l_partkey       │         28.21 │           48.01 │
+│ l_suppkey       │         12.49 │           14.45 │
+│ l_receiptdate   │          9.53 │            9.53 │
+│ l_shipdate      │          9.52 │            9.52 │
+│ l_commitdate    │          9.51 │            9.51 │
+│ l_orderkey      │          9.35 │           48.01 │
+│ l_quantity      │          4.54 │            4.55 │
+│ l_discount      │          3.03 │            3.03 │
+│ l_tax           │          3.03 │            3.03 │
+│ l_shipmode      │          2.28 │            2.28 │
+│ l_shipinstruct  │          1.53 │            1.53 │
+│ l_linenumber    │          1.47 │            2.28 │
+│ l_returnflag    │          1.41 │            1.53 │
+│ l_linestatus    │           0.8 │            0.82 │
+└─────────────────┴───────────────┴─────────────────┘
+  16 rows                                 3 columns
+┌──────────────────────────────────────┐
+│                 step                 │
+│               varchar                │
+├──────────────────────────────────────┤
+│ === 2) SELECT * : reads every column │
+└──────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time:  0.132s │
+│ Data Read: 205.0 MB │
+╰─────────────────────╯
+╭─ Table Scan ─────────────────────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_orderkey, l_partkey, l_suppkey,   │
+│              l_linenumber, l_quantity,           │
+│              l_extendedprice, l_discount, l_tax, │
+│              l_returnflag, l_linestatus,         │
+│              l_shipdate, l_commitdate,           │
+│              l_receiptdate, l_shipinstruct,      │
+│              l_shipmode, l_comment               │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                             1.39s │
+╰──────────────────────────────────────────────────╯
+┌─────────────────────────────────────────────────────────┐
+│                          step                           │
+│                         varchar                         │
+├─────────────────────────────────────────────────────────┤
+│ === 3) Three narrow columns: same rows, far fewer bytes │
+└─────────────────────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0246s │
+│ Data Read:  50.1 MB │
+╰─────────────────────╯
+╭─ Projection ─────────────────────────────────────╮
+│ Projections: l_orderkey, l_shipdate,             │
+│              l_extendedprice                     │
+│ 6,001,215 rows                               0µs │
+╰─────────────────────────┒┎───────────────────────╯
+╭─ Table Scan ────────────┚┖───────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_orderkey, l_extendedprice,        │
+│              l_shipdate                          │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                           250.0ms │
+╰──────────────────────────────────────────────────╯
+┌─────────────────────────────────────────────────┐
+│                      step                       │
+│                     varchar                     │
+├─────────────────────────────────────────────────┤
+│ === 4) Wide comment column is the expensive one │
+└─────────────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0496s │
+│ Data Read:  77.3 MB │
+╰─────────────────────╯
+╭─ Table Scan ─────────────────────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_comment                           │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                           490.0ms │
+╰──────────────────────────────────────────────────╯

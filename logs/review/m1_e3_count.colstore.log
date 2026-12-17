@@ -1,0 +1,52 @@
+# file:   sql/colstore/m1_e3_count.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:56:57-05:00
+# commit: f723d70
+
+┌────────────────────────────┐
+│            step            │
+│          varchar           │
+├────────────────────────────┤
+│ === 1) count(*) on Parquet │
+└────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0000s │
+│ Data Read: 262.1 kB │
+╰─────────────────────╯
+┌────────────────────────────────────┐
+│                step                │
+│              varchar               │
+├────────────────────────────────────┤
+│ === 2) count(l_comment) on Parquet │
+└────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0000s │
+│ Data Read: 262.1 kB │
+╰─────────────────────╯
+┌────────────────────────────────────────┐
+│                  step                  │
+│                varchar                 │
+├────────────────────────────────────────┤
+│ === 3) sum(l_extendedprice) on Parquet │
+└────────────────────────────────────────┘
+╭─ Summary ───────────╮
+│ Total Time: 0.0207s │
+│ Data Read:  31.2 MB │
+╰─────────────────────╯
+╭─ Ungrouped Aggregate ────────────────────────────╮
+│ Aggregates: sum(#0)                              │
+│ 1 row                                     10.0ms │
+╰─────────────────────────┒┎───────────────────────╯
+╭─ Projection ────────────┚┖───────────────────────╮
+│ Projections: l_extendedprice                     │
+│ 6,001,215 rows                               0µs │
+╰─────────────────────────┒┎───────────────────────╯
+╭─ Table Scan ────────────┚┖───────────────────────╮
+│ Function: READ_PARQUET                           │
+│ Projections: l_extendedprice                     │
+│ Total Files Read: 1                              │
+│ Filename(s):                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem.parquet │
+│ Row Groups Scanned: 49 / 49                      │
+│ 6,001,215 rows                           170.0ms │
+╰──────────────────────────────────────────────────╯

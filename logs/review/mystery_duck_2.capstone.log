@@ -1,0 +1,36 @@
+# file:   sql/capstone/mystery_duck_2.sql
+# engine: duck-file  (SF=1)
+# date:   2026-12-17T12:58:23-05:00
+# commit: f723d70
+
+╭─ Summary ───────────╮
+│ Total Time: 0.0561s │
+│ Data Read:  34.3 MB │
+╰─────────────────────╯
+╭─ Ungrouped Aggregate ────────────────────────────────────────────╮
+│ Aggregates: sum(#0)                                              │
+│ 1 row                                                        0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Projection ────────────────────┴────────────────────────────────╮
+│ Projections:                                                     │
+│ l_extendedprice * (1.00 - l_discount)                            │
+│ 78,025 rows                                                  0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Projection ────────────────────┴────────────────────────────────╮
+│ Projections: #0, #1                                              │
+│ 78,025 rows                                                  0µs │
+╰─────────────────────────────────┬────────────────────────────────╯
+╭─ Filter ────────────────────────┴────────────────────────────────╮
+│ Expression:                                                      │
+│ strftime(l_shipdate, '%Y-%m') = '1995-03'                        │
+│ 78,025 rows                                              350.0ms │
+╰─────────────────────────────────┒┎───────────────────────────────╯
+╭─ Table Scan ────────────────────┚┖───────────────────────────────╮
+│ Function: READ_PARQUET                                           │
+│ Projections: l_extendedprice, l_discount, l_shipdate             │
+│ Total Files Read: 1                                              │
+│ Filename(s):                                                     │
+│ /home/g/db-lab/data/parquet/sf1/lineitem_sorted_shipdate.parquet │
+│ Row Groups Scanned: 49 / 49                                      │
+│ 6,001,215 rows                                            80.0ms │
+╰──────────────────────────────────────────────────────────────────╯

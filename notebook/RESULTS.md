@@ -10,6 +10,7 @@ Metric shorthand:
 | Exp | Prediction | Change made | Before metric | After metric | What actually happened / takeaway |
 |---|---|---|---|---|---|
 | M0 | Q1 `count(*)` lineitem: full scan, Parallel Seq Scan, ~150k buffers | none — re-ran same query warm (cache test) | cold: 117,064 buffers (116,420 read / 644 hit), 599 ms | warm: 117,064 buffers (116,136 read / 928 hit), 167 ms | Same pages touched; only hit/read split moved. OS page cache served the `read`s, ~3.6× faster. Buffers = page touches, not I/O cost. |
+| M0 Q2 | `orders` point lookup: index descent on `orders_pkey`, 1 page → revised to a handful (few B-tree pages + 1 heap page) | none | — | 7 buffers (hit=3 read=4), `I/O Timings: shared read=0.774 ms`, Execution 0.815 ms, est rows 1 = actual 1 | Index scan counts B-tree pages as buffers too: ~7 page touches vs 117k for full `lineitem` scan (~16,000× fewer). `Index Cond` means predicate drove the index descent, not a post-fetch `Filter`. Planning 0.697 ms ≈ Execution 0.815 ms at this size. `read=4` served from OS page cache, not necessarily disk. |
 | E1.1 |  |  |  |  |  |
 | E1.2 |  |  |  |  |  |
 | E1.3 |  |  |  |  |  |
@@ -79,8 +80,26 @@ Metric shorthand:
   run still reports ~116k `read`; those pages are served from the **kernel/OS
   page cache** (RAM) rather than storage. `read` means "not in shared_buffers",
   not necessarily "disk".
-- **Q2 point lookup:** `Index Scan using orders_pkey`, 7 buffers, ~0.04 ms
-  (`Index Cond: o_orderkey = 123456`).
+- **Q2 point lookup — `SELECT * FROM orders WHERE o_orderkey = 123456;`**
+  - **Prediction:** `Index Scan` via PK on one page → revised to a handful of
+    pages (B-tree descent pages + heap page).
+  - **Plan:** `Index Scan using orders_pkey on orders`,
+    `Index Cond: (o_orderkey = 123456)`, `Index Searches: 1`.
+    `cost=0.43..8.45 rows=1 width=111` vs `actual time=0.795..0.796 rows=1.00 loops=1`
+    (estimate matched: 1 row).
+  - **Buffers:** 7 total — `shared hit=3 read=4`.
+    `I/O Timings: shared read=0.774 ms`; Execution Time 0.815 ms.
+    `Planning Time: 0.697 ms` (Planning Buffers: hit=72 read=2 — separate from execution).
+  - **Why 7, not 1:** the B-tree descent reads root/internal/leaf index pages
+    (each a buffer access) plus the heap page holding the tuple. Index pages
+    count in `Buffers` just like heap pages.
+  - **Contrast Q1:** ~117,064 buffers / ~530 ms vs 7 buffers / ~0.8 ms
+    (~16,000× fewer pages). Point lookup cost = O(height of B-tree + 1 heap page),
+    independent of table size; seq scan cost = O(all pages).
+  - **Lesson:** an index replaces "touch every heap page" with "touch a few
+    B-tree pages + one heap page". `Index Cond` proves the predicate drove the
+    index search; `read` still only means "missed shared_buffers". At this size
+    planning is about as expensive as execution.
 - **Q3 sizes:** lineitem heap 915 MB / index 180 MB; orders 210 MB / 32 MB;
   customer 28 MB / 3312 kB.
 - **Runtime accounting — query side only (assume cold / production scale; ignore warm-cache luck):**

@@ -54,7 +54,7 @@ FROM monthly_sales
 WHERE month >= DATE '1997-01-01' AND month < DATE '1998-01-01'
 ORDER BY 1, 2;
 
-\echo === 3) What the rollup can't answer: per-customer breakdown
+\echo === 3) What the rollup cannot answer: per-customer breakdown
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT o.o_custkey, sum(l.l_extendedprice * (1 - l.l_discount)) AS revenue
 FROM lineitem l

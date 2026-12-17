@@ -1,0 +1,57 @@
+# file:   sql/rowstore/m9_e2_count_distinct.sql
+# engine: psql-file  (SF=1)
+# date:   2026-12-17T12:58:12-05:00
+# commit: f723d70
+
+Timing is on.
+SET
+Time: 0.058 ms
+=== 1) COUNT(DISTINCT l_partkey): 200k distinct values
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1048268.71..1048268.72 rows=1 width=8) (actual time=1689.993..1689.994 rows=1.00 loops=1)
+   Buffers: shared hit=177 read=118334, temp read=17631 written=17665
+   I/O Timings: shared read=2.419, temp read=14.330 write=28.244
+   ->  Sort  (cost=1018262.64..1033265.67 rows=6001215 width=4) (actual time=1275.635..1542.521 rows=6001215.00 loops=1)
+         Sort Key: l_partkey
+         Sort Method: external merge  Disk: 70568kB
+         Buffers: shared hit=177 read=118334, temp read=17631 written=17665
+         I/O Timings: shared read=2.419, temp read=14.330 write=28.244
+         ->  Seq Scan on lineitem  (cost=0.00..178520.15 rows=6001215 width=4) (actual time=44.789..291.099 rows=6001215.00 loops=1)
+               Buffers: shared hit=174 read=118334
+               I/O Timings: shared read=2.419
+ Planning:
+   Buffers: shared hit=74 read=10
+   I/O Timings: shared read=0.039
+ Planning Time: 0.316 ms
+ JIT:
+   Functions: 5
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.169 ms (Deform 0.059 ms), Inlining 28.356 ms, Optimization 9.070 ms, Emission 7.308 ms, Total 44.902 ms
+ Execution Time: 1704.834 ms
+(20 rows)
+
+Time: 1705.931 ms (00:01.706)
+=== 2) COUNT(DISTINCT l_orderkey): 1.5M distinct values
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=197429.70..197429.71 rows=1 width=8) (actual time=532.827..532.828 rows=1.00 loops=1)
+   Buffers: shared hit=106498 read=22995
+   I/O Timings: shared read=50.979
+   ->  Index Only Scan using lineitem_pkey on lineitem  (cost=0.43..182426.66 rows=6001215 width=8) (actual time=0.035..363.035 rows=6001215.00 loops=1)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=106498 read=22995
+         I/O Timings: shared read=50.979
+ Planning:
+   Buffers: shared hit=7 read=1
+   I/O Timings: shared read=0.009
+ Planning Time: 0.102 ms
+ JIT:
+   Functions: 2
+   Options: Inlining false, Optimization false, Expressions true, Deforming true
+   Timing: Generation 0.117 ms (Deform 0.000 ms), Inlining 0.000 ms, Optimization 0.085 ms, Emission 1.520 ms, Total 1.722 ms
+ Execution Time: 533.011 ms
+(17 rows)
+
+Time: 533.576 ms
